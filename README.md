@@ -59,6 +59,9 @@ Donor, bearer token required:
 - `PATCH /api/donors/me/availability` with `{ "available": true }`
 - `GET /api/donors/me/requests`
 - `POST /api/requests/{requestId}/pledges`
+- `DELETE /api/requests/{requestId}/pledges/me` to withdraw a committed pledge
+
+Donor-matching responses include `alreadyPledged` and `myPledgeStatus`, so the donor dashboard can show the current commitment state without relying on local-only state.
 
 Requests:
 
@@ -70,10 +73,11 @@ Hospital, bearer token required:
 - `POST /api/hospital/requests`
 - `GET /api/hospital/requests`
 - `GET /api/hospital/requests/{requestId}/pledges`
+- `PATCH /api/hospital/requests/{requestId}/pledges/{pledgeId}/status` with `FULFILLED`, `CANCELLED`, or `NO_SHOW`
 - `PATCH /api/hospital/requests/{requestId}/status` with `FULFILLED` or `CANCELLED`
 
 STOMP connects at `/ws`; authenticated donors subscribe to `/user/queue/alerts`. The backend sends targeted notifications for URGENT and CRITICAL requests when blood compatibility and governorate match.
 
-The donor dashboard shows compatible requests in the donor's governorate, supports availability and pledge actions, and displays live matching alerts. Availability reactivation is blocked until three months after the last donation. The hospital dashboard publishes alerts, lists pledges with donor contact information, and closes active requests as fulfilled or cancelled.
+The donor dashboard shows compatible requests in the donor's governorate, supports availability and pledge actions, and displays live matching alerts. Donors can withdraw a committed pledge before donation. Availability reactivation is blocked until three months after the last donation. Hospitals can confirm a donation, cancel a commitment, or record a no-show. Confirmed donations update the donor's last donation date and availability; a request is automatically fulfilled when confirmed donations reach its required bag count. Pledge states are `COMMITTED`, `WITHDRAWN`, `FULFILLED`, `CANCELLED`, and `NO_SHOW`.
 
 Blood types are represented as `A_POSITIVE`, `A_NEGATIVE`, `B_POSITIVE`, `B_NEGATIVE`, `AB_POSITIVE`, `AB_NEGATIVE`, `O_POSITIVE`, and `O_NEGATIVE`. Governorates use enum values such as `SOUSSE`, `MAHDIA`, `MONASTIR`, `TUNIS`, and `GAFSA`.

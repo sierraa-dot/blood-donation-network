@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { AlertSocketService } from '../../core/alert-socket.service';
 import { errorMessage } from '../../core/error-message';
 import { NetworkService } from '../../core/network.service';
@@ -22,7 +23,6 @@ export class DonorDashboardComponent implements OnInit, OnDestroy {
   readonly error = signal('');
   readonly connected = signal(false);
   readonly liveAlert = signal<BloodRequest | null>(null);
-  readonly pledgedIds = signal<Set<number>>(new Set());
 
   ngOnInit(): void {
     this.load();
@@ -81,16 +81,36 @@ export class DonorDashboardComponent implements OnInit, OnDestroy {
     this.error.set('');
     this.network.pledge(request.id).subscribe({
       next: () => {
-        const nextIds = new Set(this.pledgedIds());
-        nextIds.add(request.id);
-        this.pledgedIds.set(nextIds);
         this.requests.update(items => items.map(item => item.id === request.id
-          ? { ...item, pledgedDonors: item.pledgedDonors + 1 }
+          ? { ...item, pledgedDonors: item.pledgedDonors + 1,
+              alreadyPledged: true, myPledgeStatus: 'COMMITTED' }
           : item));
         this.busy.set(false);
       },
       error: error => {
-        this.error.set(errorMessage(error, 'Votre engagement n’a pas pu être enregistré.'));
+        this.error.set(error instanceof HttpErrorResponse && error.status === 409
+          ? 'Vous êtes déjà engagé pour cette demande.'
+          : errorMessage(error, 'Votre engagement n’a pas pu être enregistré.'));
+        if (error instanceof HttpErrorResponse && error.status === 409) this.refreshRequests();
+        this.busy.set(false);
+      },
+    });
+  }
+
+  withdraw(request: BloodRequest): void {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    this.network.withdrawPledge(request.id).subscribe({
+      next: () => {
+        this.requests.update(items => items.map(item => item.id === request.id
+          ? { ...item, pledgedDonors: Math.max(0, item.pledgedDonors - 1),
+              alreadyPledged: false, myPledgeStatus: 'WITHDRAWN' }
+          : item));
+        this.busy.set(false);
+      },
+      error: error => {
+        this.error.set(errorMessage(error, 'Impossible d’annuler votre engagement.'));
         this.busy.set(false);
       },
     });

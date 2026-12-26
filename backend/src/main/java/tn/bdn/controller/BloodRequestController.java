@@ -4,6 +4,7 @@ import java.security.Principal;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -38,5 +39,10 @@ public class BloodRequestController {
     @ResponseStatus(HttpStatus.CREATED)
     public PledgeResponse pledge(Principal principal, @PathVariable Long requestId) {
         return requestService.pledge(principal.getName(), requestId);
+    }
+
+    @DeleteMapping({"/{requestId}/pledges/me", "/{requestId}/pledge"})
+    public PledgeResponse withdrawPledge(Principal principal, @PathVariable Long requestId) {
+        return requestService.withdrawPledge(principal.getName(), requestId);
     }
 }

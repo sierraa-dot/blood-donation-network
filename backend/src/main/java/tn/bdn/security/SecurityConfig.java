@@ -1,6 +1,7 @@
 package tn.bdn.security;
 
 import java.util.Arrays;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -29,6 +30,8 @@ public class SecurityConfig {
                     .requestMatchers("/api/auth/**", "/ws/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/requests/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/requests/**").hasRole("DONOR")
+                        .requestMatchers(HttpMethod.DELETE, "/api/requests/*/pledge").hasRole("DONOR")
+                        .requestMatchers(HttpMethod.DELETE, "/api/requests/**").hasRole("DONOR")
                         .requestMatchers("/api/donors/**").hasRole("DONOR")
                         .requestMatchers("/api/hospital/**").hasRole("HOSPITAL")
                         .anyRequest().authenticated())

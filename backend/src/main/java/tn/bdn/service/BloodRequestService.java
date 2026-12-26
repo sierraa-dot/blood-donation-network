@@ -3,6 +3,8 @@ package tn.bdn.service;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -69,10 +71,16 @@ public class BloodRequestService {
     public List<BloodRequestResponse> matchingForDonor(String email) {
         DonorProfile donor = donorRepository.findByUserEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Donor profile not found"));
+        Map<Long, PledgeStatus> pledgeStatuses = pledgeRepository.findByDonorIdAndStatusIn(
+                donor.getId(), List.of(PledgeStatus.COMMITTED, PledgeStatus.FULFILLED)).stream()
+            .collect(Collectors.toMap(pledge -> pledge.getRequest().getId(), DonationPledge::getStatus));
         return requestRepository.findByStatusAndGovernorateAndExpiresAtAfterOrderByCreatedAtDesc(
                         RequestStatus.ACTIVE, donor.getGovernorate(), Instant.now()).stream()
                 .filter(request -> donor.getBloodType().canDonateTo(request.getBloodType()))
-                .map(this::toResponse).toList();
+            .map(request -> {
+                PledgeStatus pledgeStatus = pledgeStatuses.get(request.getId());
+                return toResponse(request, pledgeStatus != null, pledgeStatus);
+            }).toList();
     }
 
     @Transactional(readOnly = true)
@@ -132,7 +140,7 @@ public class BloodRequestService {
         }
 
         var existingPledge = pledgeRepository.findByRequestIdAndDonorId(requestId, donor.getId());
-        if (existingPledge.isPresent() && existingPledge.get().getStatus() == PledgeStatus.COMMITTED) {
+        if (existingPledge.isPresent() && existingPledge.get().getStatus() != PledgeStatus.WITHDRAWN) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already committed to this request");
         }
         DonationPledge pledge = existingPledge.orElseGet(() -> new DonationPledge(request, donor));
@@ -140,21 +148,77 @@ public class BloodRequestService {
         return toPledgeResponse(pledgeRepository.save(pledge));
     }
 
+    @Transactional
+    @CacheEvict(value = "activeRequests", allEntries = true, beforeInvocation = false)
+    public PledgeResponse withdrawPledge(String email, Long requestId) {
+        DonorProfile donor = donorRepository.findByUserEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Donor profile not found"));
+        BloodRequest request = requestRepository.findById(requestId)
+                .orElseThrow(() -> new ResourceNotFoundException("Blood request not found"));
+        if (request.getStatus() != RequestStatus.ACTIVE || !request.getExpiresAt().isAfter(Instant.now())) {
+            throw new IllegalArgumentException("This blood request is no longer active");
+        }
+        DonationPledge pledge = pledgeRepository.findByRequestIdAndDonorId(requestId, donor.getId())
+                .filter(existing -> existing.getStatus() == PledgeStatus.COMMITTED)
+                .orElseThrow(() -> new ResourceNotFoundException("Committed pledge not found"));
+        pledge.setStatus(PledgeStatus.WITHDRAWN);
+        return toPledgeResponse(pledgeRepository.save(pledge));
+    }
+
     @Transactional(readOnly = true)
     public List<PledgeResponse> pledgesForHospital(String email, Long requestId) {
         requestRepository.findByIdAndHospitalUserEmail(requestId, email)
                 .orElseThrow(() -> new ResourceNotFoundException("Blood request not found"));
-        return pledgeRepository.findByRequestIdAndStatusOrderByCreatedAtAsc(requestId, PledgeStatus.COMMITTED)
+        return pledgeRepository.findByRequestIdOrderByCreatedAtAsc(requestId)
                 .stream().map(this::toPledgeResponse).toList();
     }
 
+    @Transactional
+    @CacheEvict(value = "activeRequests", allEntries = true, beforeInvocation = false)
+    public PledgeResponse updatePledgeStatus(String hospitalEmail, Long requestId, Long pledgeId,
+                                             PledgeStatus status) {
+        if (status != PledgeStatus.FULFILLED && status != PledgeStatus.CANCELLED
+                && status != PledgeStatus.NO_SHOW) {
+            throw new IllegalArgumentException("Hospital pledge status must be FULFILLED, CANCELLED, or NO_SHOW");
+        }
+        BloodRequest request = requestRepository.findByIdAndHospitalUserEmail(requestId, hospitalEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Blood request not found"));
+        if (request.getStatus() != RequestStatus.ACTIVE) {
+            throw new IllegalArgumentException("Only active requests can update pledge status");
+        }
+        DonationPledge pledge = pledgeRepository.findByIdAndRequestId(pledgeId, requestId)
+                .orElseThrow(() -> new ResourceNotFoundException("Pledge not found for this request"));
+        if (pledge.getStatus() != PledgeStatus.COMMITTED) {
+            throw new IllegalArgumentException("Only committed pledges can be updated");
+        }
+
+        pledge.setStatus(status);
+        pledgeRepository.save(pledge);
+        if (status == PledgeStatus.FULFILLED) {
+            DonorProfile donor = pledge.getDonor();
+            donor.recordDonation(LocalDate.now());
+            donorRepository.save(donor);
+            long fulfilledBags = pledgeRepository.countByRequestIdAndStatus(requestId, PledgeStatus.FULFILLED);
+            if (fulfilledBags >= request.getQuantityBags()) {
+                request.setStatus(RequestStatus.FULFILLED);
+            }
+        }
+        return toPledgeResponse(pledge);
+    }
+
     private BloodRequestResponse toResponse(BloodRequest request) {
-        long pledged = pledgeRepository.countByRequestIdAndStatus(request.getId(), PledgeStatus.COMMITTED);
+        return toResponse(request, false, null);
+    }
+
+    private BloodRequestResponse toResponse(BloodRequest request, boolean alreadyPledged,
+                                             PledgeStatus myPledgeStatus) {
+        long pledged = pledgeRepository.countByRequestIdAndStatusIn(request.getId(),
+                List.of(PledgeStatus.COMMITTED, PledgeStatus.FULFILLED));
         HospitalProfile hospital = request.getHospital();
         return new BloodRequestResponse(request.getId(), request.getBloodType(), request.getGovernorate(),
                 request.getCity(), request.getQuantityBags(), request.getUrgency(), hospital.getName(),
                 hospital.getPhone(), request.getContactPhone(), request.getExpiresAt(), request.getStatus(),
-                pledged, request.getCreatedAt());
+                pledged, request.getCreatedAt(), alreadyPledged, myPledgeStatus);
     }
 
     private PledgeResponse toPledgeResponse(DonationPledge pledge) {

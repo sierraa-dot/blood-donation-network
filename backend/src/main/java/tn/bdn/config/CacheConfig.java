@@ -38,7 +38,7 @@ public class CacheConfig {
         RedisCacheConfiguration defaults = RedisCacheConfiguration.defaultCacheConfig()
                 .entryTtl(Duration.ofMinutes(10))
                 .disableCachingNullValues()
-                .computePrefixWith(cacheName -> "bdn:v2:" + cacheName + "::")
+                .computePrefixWith(cacheName -> "bdn:v3:" + cacheName + "::")
                 .serializeKeysWith(
                         RedisSerializationContext.SerializationPair.fromSerializer(new StringRedisSerializer()));
 
@@ -58,7 +58,7 @@ public class CacheConfig {
         return RedisCacheConfiguration.defaultCacheConfig()
                 .entryTtl(ttl)
                 .disableCachingNullValues()
-                .computePrefixWith(cacheName -> "bdn:v2:" + cacheName + "::")
+                .computePrefixWith(cacheName -> "bdn:v3:" + cacheName + "::")
                 .serializeKeysWith(
                         RedisSerializationContext.SerializationPair.fromSerializer(new StringRedisSerializer()))
                 .serializeValuesWith(

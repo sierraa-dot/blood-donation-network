@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  BloodRequest, DonorProfile, Governorate, Pledge, RequestStatus,
+  BloodRequest, DonorProfile, Governorate, Pledge, PledgeStatus, RequestStatus,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -25,6 +25,10 @@ export class NetworkService {
     return this.http.post<Pledge>(`/api/requests/${requestId}/pledges`, {});
   }
 
+  withdrawPledge(requestId: number): Observable<Pledge> {
+    return this.http.delete<Pledge>(`/api/requests/${requestId}/pledges/me`);
+  }
+
   hospitalRequests(): Observable<BloodRequest[]> {
     return this.http.get<BloodRequest[]>('/api/hospital/requests');
   }
@@ -43,6 +47,12 @@ export class NetworkService {
 
   pledges(requestId: number): Observable<Pledge[]> {
     return this.http.get<Pledge[]>(`/api/hospital/requests/${requestId}/pledges`);
+  }
+
+  updatePledgeStatus(requestId: number, pledgeId: number,
+                      status: Extract<PledgeStatus, 'FULFILLED' | 'CANCELLED' | 'NO_SHOW'>): Observable<Pledge> {
+    return this.http.patch<Pledge>(
+      `/api/hospital/requests/${requestId}/pledges/${pledgeId}/status`, { status });
   }
 
   changeStatus(requestId: number, status: Extract<RequestStatus, 'FULFILLED' | 'CANCELLED'>): Observable<BloodRequest> {

@@ -1,8 +1,8 @@
 package tn.bdn.controller;
 
-import jakarta.validation.Valid;
 import java.security.Principal;
 import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -12,8 +12,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+
+import jakarta.validation.Valid;
 import tn.bdn.dto.request.ChangeRequestStatusRequest;
 import tn.bdn.dto.request.CreateBloodRequest;
+import tn.bdn.dto.request.UpdatePledgeStatusRequest;
 import tn.bdn.dto.response.BloodRequestResponse;
 import tn.bdn.dto.response.PledgeResponse;
 import tn.bdn.service.BloodRequestService;
@@ -42,6 +45,13 @@ public class HospitalController {
     @GetMapping("/requests/{requestId}/pledges")
     public List<PledgeResponse> pledges(Principal principal, @PathVariable Long requestId) {
         return requestService.pledgesForHospital(principal.getName(), requestId);
+    }
+
+    @PatchMapping("/requests/{requestId}/pledges/{pledgeId}/status")
+    public PledgeResponse updatePledgeStatus(Principal principal, @PathVariable Long requestId,
+                                             @PathVariable Long pledgeId,
+                                             @Valid @RequestBody UpdatePledgeStatusRequest request) {
+        return requestService.updatePledgeStatus(principal.getName(), requestId, pledgeId, request.status());
     }
 
     @PatchMapping("/requests/{requestId}/status")

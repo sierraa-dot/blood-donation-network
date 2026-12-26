@@ -61,7 +61,6 @@ export class HospitalDashboardComponent implements OnInit, OnDestroy {
   selectRequest(request: BloodRequest): void {
     this.selected.set(request);
     this.pledges.set([]);
-    if (request.status !== 'ACTIVE') return;
     this.refreshPledges(request.id);
   }
 
@@ -124,6 +123,28 @@ export class HospitalDashboardComponent implements OnInit, OnDestroy {
     });
   }
 
+  updatePledgeStatus(pledge: Pledge, status: 'FULFILLED' | 'CANCELLED'): void {
+    const request = this.selected();
+    if (!request || this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    this.success.set('');
+    this.network.updatePledgeStatus(request.id, pledge.id, status).subscribe({
+      next: updated => {
+        this.pledges.update(items => items.map(item => item.id === updated.id ? updated : item));
+        this.success.set(status === 'FULFILLED'
+          ? `Don confirmé pour ${updated.donorName}.`
+          : `Engagement annulé pour ${updated.donorName}.`);
+        this.busy.set(false);
+        this.refreshRequests();
+      },
+      error: error => {
+        this.error.set(errorMessage(error, 'Impossible de mettre à jour cet engagement.'));
+        this.busy.set(false);
+      },
+    });
+  }
+
   private loadRequests(): void {
     this.loading.set(true);
     this.network.hospitalRequests().subscribe({
@@ -146,8 +167,7 @@ export class HospitalDashboardComponent implements OnInit, OnDestroy {
         const refreshed = requests.find(request => request.id === selected.id);
         if (!refreshed) return;
         this.selected.set(refreshed);
-        if (refreshed.status === 'ACTIVE') this.refreshPledges(refreshed.id);
-        else this.pledges.set([]);
+        this.refreshPledges(refreshed.id);
       },
       error: error => this.error.set(errorMessage(error, 'Impossible d’actualiser les demandes.')),
     });

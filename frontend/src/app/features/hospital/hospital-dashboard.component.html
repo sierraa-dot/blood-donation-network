@@ -41,12 +41,29 @@
         @if (selected(); as request) {
           <section class="pledges-panel">
             <div class="pledges-heading"><div><p class="eyebrow">DONNEURS ENGAGÉS</p><h3>{{ request.pledgedDonors }} réponse{{ request.pledgedDonors > 1 ? 's' : '' }}</h3></div><span class="panel-step">{{ request.id.toString().padStart(2, '0') }}</span></div>
+            @if (pledges().length) {
+              <div class="pledge-list">
+                @for (pledge of pledges(); track pledge.id) {
+                  <div class="pledge-row">
+                    <span class="pledge-avatar">{{ pledge.donorName.slice(0, 1).toUpperCase() }}</span>
+                    <span class="pledge-copy"><strong>{{ pledge.donorName }}</strong><small>{{ pledge.donorEmail }}</small></span>
+                    <a class="phone-link" [href]="'tel:' + pledge.donorPhone">{{ pledge.donorPhone }}</a>
+                    <span class="pledge-status" [class]="'pledge-status pledge-status-' + pledge.status.toLowerCase()">
+                      {{ pledge.status === 'COMMITTED' ? 'Engagé' : pledge.status === 'FULFILLED' ? 'Don effectué' : pledge.status === 'CANCELLED' ? 'Annulé' : pledge.status === 'WITHDRAWN' ? 'Retiré' : 'Absent' }}
+                    </span>
+                    @if (request.status === 'ACTIVE' && pledge.status === 'COMMITTED') {
+                      <span class="pledge-actions">
+                        <button class="button button-confirm" type="button" [disabled]="busy()" (click)="updatePledgeStatus(pledge, 'FULFILLED')">Don effectué ✓</button>
+                        <button class="button button-outline" type="button" [disabled]="busy()" (click)="updatePledgeStatus(pledge, 'CANCELLED')">Annuler</button>
+                      </span>
+                    }
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="pledge-empty">Aucun engagement pour l’instant. Les réponses apparaîtront ici.</p>
+            }
             @if (request.status === 'ACTIVE') {
-              @if (pledges().length) {
-                <div class="pledge-list">@for (pledge of pledges(); track pledge.id) { <div class="pledge-row"><span class="pledge-avatar">{{ pledge.donorName.slice(0, 1).toUpperCase() }}</span><span class="pledge-copy"><strong>{{ pledge.donorName }}</strong><small>{{ pledge.donorEmail }}</small></span><a class="phone-link" [href]="'tel:' + pledge.donorPhone">{{ pledge.donorPhone }}</a></div> }</div>
-              } @else {
-                <p class="pledge-empty">Aucun engagement pour l’instant. Les réponses apparaîtront ici.</p>
-              }
               <div class="request-actions"><button class="button button-outline" type="button" [disabled]="busy()" (click)="closeRequest('CANCELLED')">Annuler</button><button class="button button-confirm" type="button" [disabled]="busy()" (click)="closeRequest('FULFILLED')">Marquer satisfaite <span aria-hidden="true">✓</span></button></div>
             } @else {
               <p class="pledge-empty">Cette demande est {{ request.status === 'FULFILLED' ? 'satisfaite' : request.status === 'CANCELLED' ? 'annulée' : 'expirée' }}. Les engagements ne sont plus modifiables.</p>

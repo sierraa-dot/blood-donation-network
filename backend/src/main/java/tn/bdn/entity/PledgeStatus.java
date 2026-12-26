@@ -2,5 +2,8 @@ package tn.bdn.entity;
 
 public enum PledgeStatus {
     COMMITTED,
-    WITHDRAWN
+    WITHDRAWN,
+    FULFILLED,
+    CANCELLED,
+    NO_SHOW
 }

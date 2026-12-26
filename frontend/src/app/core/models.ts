@@ -15,6 +15,7 @@ export type Governorate = typeof GOVERNORATES[number];
 export type UserRole = 'DONOR' | 'HOSPITAL';
 export type Urgency = 'NORMAL' | 'URGENT' | 'CRITICAL';
 export type RequestStatus = 'ACTIVE' | 'FULFILLED' | 'CANCELLED' | 'EXPIRED';
+export type PledgeStatus = 'COMMITTED' | 'WITHDRAWN' | 'FULFILLED' | 'CANCELLED' | 'NO_SHOW';
 
 export interface AuthResponse {
   accessToken: string;
@@ -49,6 +50,8 @@ export interface BloodRequest {
   status: RequestStatus;
   pledgedDonors: number;
   createdAt: string;
+  alreadyPledged: boolean;
+  myPledgeStatus: PledgeStatus | null;
 }
 
 export interface Pledge {
@@ -56,7 +59,7 @@ export interface Pledge {
   donorName: string;
   donorEmail: string;
   donorPhone: string;
-  status: 'COMMITTED' | 'WITHDRAWN';
+  status: PledgeStatus;
   createdAt: string;
 }
 

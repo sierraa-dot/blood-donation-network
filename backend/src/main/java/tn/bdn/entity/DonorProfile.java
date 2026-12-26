@@ -1,5 +1,7 @@
 package tn.bdn.entity;
 
+import java.time.LocalDate;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -12,7 +14,6 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
-import java.time.LocalDate;
 
 @Entity
 @Table(name = "donor_profiles", indexes = {
@@ -73,6 +74,10 @@ public class DonorProfile {
     public LocalDate getLastDonationDate() { return lastDonationDate; }
     public boolean isAvailable() { return available; }
     public void setAvailable(boolean available) { this.available = available; }
+    public void recordDonation(LocalDate donationDate) {
+        this.lastDonationDate = donationDate;
+        this.available = false;
+    }
     public void update(String city, String phone, LocalDate lastDonationDate) {
         this.city = city;
         this.phone = phone;

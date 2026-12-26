@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +15,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -56,6 +59,7 @@ class BloodRequestServiceTest {
                 Governorate.SOUSSE, "Sousse", "+21673369000");
         request = new BloodRequest(hospital, BloodType.A_POSITIVE, Governorate.SOUSSE,
                 "Sousse", 2, UrgencyLevel.URGENT, "+21673369010", Instant.now().plusSeconds(3600));
+        ReflectionTestUtils.setField(request, "id", 2L);
 
         when(donorRepository.findByUserEmail("amina@example.tn")).thenReturn(Optional.of(donor));
         when(requestRepository.findById(2L)).thenReturn(Optional.of(request));
@@ -84,5 +88,68 @@ class BloodRequestServiceTest {
 
         assertEquals(409, exception.getStatusCode().value());
         verify(pledgeRepository, never()).save(any(DonationPledge.class));
+    }
+
+    @Test
+    void matchingRequestsIncludeDonorSpecificCommittedState() {
+        DonationPledge existing = new DonationPledge(request, donor);
+        when(pledgeRepository.findByDonorIdAndStatusIn(1L,
+                java.util.List.of(PledgeStatus.COMMITTED, PledgeStatus.FULFILLED))).thenReturn(java.util.List.of(existing));
+        when(requestRepository.findByStatusAndGovernorateAndExpiresAtAfterOrderByCreatedAtDesc(
+                org.mockito.ArgumentMatchers.eq(tn.bdn.entity.RequestStatus.ACTIVE),
+                org.mockito.ArgumentMatchers.eq(Governorate.SOUSSE), any(Instant.class)))
+                .thenReturn(java.util.List.of(request));
+        when(pledgeRepository.countByRequestIdAndStatusIn(2L,
+                java.util.List.of(PledgeStatus.COMMITTED, PledgeStatus.FULFILLED))).thenReturn(1L);
+
+        var response = service.matchingForDonor("amina@example.tn").get(0);
+
+        assertEquals(2L, response.id());
+        assertEquals(true, response.alreadyPledged());
+        assertEquals(PledgeStatus.COMMITTED, response.myPledgeStatus());
+    }
+
+    @Test
+    void donorCanWithdrawCommittedPledgeAndEvictsActiveRequestCache() throws Exception {
+        DonationPledge existing = new DonationPledge(request, donor);
+        when(pledgeRepository.findByRequestIdAndDonorId(2L, 1L)).thenReturn(Optional.of(existing));
+        when(pledgeRepository.save(existing)).thenReturn(existing);
+
+        var response = service.withdrawPledge("amina@example.tn", 2L);
+
+        assertEquals(PledgeStatus.WITHDRAWN, response.status());
+        verify(pledgeRepository).save(existing);
+        CacheEvict cacheEvict = BloodRequestService.class
+                .getMethod("withdrawPledge", String.class, Long.class).getAnnotation(CacheEvict.class);
+        assertNotNull(cacheEvict);
+        assertFalse(cacheEvict.beforeInvocation());
+        assertEquals("activeRequests", cacheEvict.value()[0]);
+        assertEquals(true, cacheEvict.allEntries());
+    }
+
+    @Test
+    void hospitalFulfillmentRecordsDonationAndClosesSatisfiedRequest() throws Exception {
+        DonationPledge existing = new DonationPledge(request, donor);
+        ReflectionTestUtils.setField(existing, "id", 9L);
+        when(requestRepository.findByIdAndHospitalUserEmail(2L, "hospital@example.tn"))
+                .thenReturn(Optional.of(request));
+        when(pledgeRepository.findByIdAndRequestId(9L, 2L)).thenReturn(Optional.of(existing));
+        when(pledgeRepository.save(existing)).thenReturn(existing);
+        when(pledgeRepository.countByRequestIdAndStatus(2L, PledgeStatus.FULFILLED)).thenReturn(2L);
+        when(donorRepository.save(donor)).thenReturn(donor);
+
+        var response = service.updatePledgeStatus("hospital@example.tn", 2L, 9L, PledgeStatus.FULFILLED);
+
+        assertEquals(PledgeStatus.FULFILLED, response.status());
+        assertEquals(tn.bdn.entity.RequestStatus.FULFILLED, request.getStatus());
+        assertEquals(LocalDate.now(), donor.getLastDonationDate());
+        assertFalse(donor.isAvailable());
+        verify(donorRepository).save(donor);
+        CacheEvict cacheEvict = BloodRequestService.class.getMethod("updatePledgeStatus",
+                String.class, Long.class, Long.class, PledgeStatus.class).getAnnotation(CacheEvict.class);
+        assertNotNull(cacheEvict);
+        assertFalse(cacheEvict.beforeInvocation());
+        assertEquals("activeRequests", cacheEvict.value()[0]);
+        assertEquals(true, cacheEvict.allEntries());
     }
 }

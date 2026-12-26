@@ -42,8 +42,11 @@
                   <p>{{ request.quantityBags }} poche{{ request.quantityBags > 1 ? 's' : '' }} · {{ request.city }}, {{ formatRegion(request.governorate) }} · Expire le {{ formatDate(request.expiresAt) }}</p>
                   <small>{{ request.pledgedDonors }} donneur{{ request.pledgedDonors > 1 ? 's' : '' }} engagé{{ request.pledgedDonors > 1 ? 's' : '' }}</small>
                 </div>
-                @if (pledgedIds().has(request.id)) {
-                  <span class="pledged-state">Engagé</span>
+                @if (request.alreadyPledged && request.myPledgeStatus === 'COMMITTED') {
+                  <button class="pledged-state" type="button" disabled>Engagé ✓</button>
+                  <button class="button button-outline" type="button" [disabled]="busy()" (click)="withdraw(request)">Annuler mon engagement</button>
+                } @else if (request.alreadyPledged) {
+                  <span class="pledged-state">Don effectué ✓</span>
                 } @else {
                   <button class="button button-outline" type="button" [disabled]="busy() || !donor.available" (click)="commit(request)">Je m’engage <span aria-hidden="true">→</span></button>
                 }

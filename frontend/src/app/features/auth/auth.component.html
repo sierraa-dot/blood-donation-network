@@ -1,0 +1,84 @@
+<main class="auth-layout">
+  <section class="auth-story" aria-label="Blood donation network">
+    <a class="brand brand-light" routerLink="/login" aria-label="Réseau Don home">
+      <span class="brand-mark"><span></span></span>
+      <span>Réseau<span class="brand-accent">Don</span></span>
+    </a>
+    <div class="story-copy">
+      <p class="eyebrow eyebrow-light">LE RÉSEAU QUI RAPPROCHE</p>
+      <h1>Un geste.<br><em>Une vie.</em></h1>
+      <p class="story-description">Relier les donneurs disponibles aux hôpitaux qui en ont besoin, partout en Tunisie.</p>
+      <div class="story-stat">
+        <span class="stat-icon" aria-hidden="true">+</span>
+        <span><strong>La bonne personne, au bon moment.</strong><small>Des alertes locales, des réponses concrètes.</small></span>
+      </div>
+    </div>
+    <div class="story-map" aria-hidden="true">
+      <span class="map-line map-line-one"></span><span class="map-line map-line-two"></span>
+      <span class="map-node node-one"></span><span class="map-node node-two"></span>
+      <span class="map-node node-three"></span><span class="map-node node-four"></span>
+      <span class="map-pulse"></span>
+    </div>
+    <div class="story-bottom"><span>Mahdia</span><span>Sousse</span><span>Tunis</span><span>Gafsa</span></div>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-panel-inner">
+      <div class="mobile-brand brand">
+        <span class="brand-mark"><span></span></span>
+        <span>Réseau<span class="brand-accent">Don</span></span>
+      </div>
+      <div class="auth-heading">
+        <p class="eyebrow">{{ mode() === 'login' ? 'BON RETOUR' : 'REJOINDRE LE RÉSEAU' }}</p>
+        <h2>{{ mode() === 'login' ? 'Connectez-vous' : 'Créer un compte' }}</h2>
+        <p>{{ mode() === 'login' ? 'Accédez à votre espace sécurisé.' : 'Quelques informations pour commencer.' }}</p>
+      </div>
+
+      <div class="auth-mode" role="tablist" aria-label="Type de compte">
+        <button type="button" role="tab" [attr.aria-selected]="mode() === 'login'" [class.selected]="mode() === 'login'" (click)="setMode('login')">Connexion</button>
+        <button type="button" role="tab" [attr.aria-selected]="mode() === 'register'" [class.selected]="mode() === 'register'" (click)="setMode('register')">Inscription</button>
+      </div>
+
+      @if (error()) {
+        <div class="form-alert" role="alert">{{ error() }}</div>
+      }
+
+      @if (mode() === 'login') {
+        <form class="form-stack" [formGroup]="loginForm" (ngSubmit)="submitLogin()">
+          <label class="field"><span>Adresse e-mail</span><input type="email" formControlName="email" autocomplete="email" placeholder="nom@exemple.tn"></label>
+          <label class="field"><span>Mot de passe</span><input type="password" formControlName="password" autocomplete="current-password" placeholder="Votre mot de passe"></label>
+          <button class="button button-primary button-wide" type="submit" [disabled]="busy()">{{ busy() ? 'Connexion…' : 'Se connecter' }}<span aria-hidden="true">→</span></button>
+        </form>
+      } @else {
+        <div class="account-type" role="group" aria-label="Créer un compte pour">
+          <button type="button" [class.selected]="accountType() === 'DONOR'" (click)="setAccountType('DONOR')">Donneur</button>
+          <button type="button" [class.selected]="accountType() === 'HOSPITAL'" (click)="setAccountType('HOSPITAL')">Hôpital / Centre</button>
+        </div>
+        @if (accountType() === 'DONOR') {
+          <form class="form-stack form-grid" [formGroup]="donorForm" (ngSubmit)="submitRegistration()">
+            <label class="field field-full"><span>Nom complet</span><input formControlName="fullName" autocomplete="name" placeholder="Votre nom et prénom"></label>
+            <label class="field"><span>Groupe sanguin</span><select formControlName="bloodType"><option value="" disabled>Choisir</option>@for (type of bloodTypes; track type) { <option [value]="type">{{ formatBlood(type) }}</option> }</select></label>
+            <label class="field"><span>Gouvernorat</span><select formControlName="governorate">@for (region of governorates; track region) { <option [value]="region">{{ formatRegion(region) }}</option> }</select></label>
+            <label class="field"><span>Ville</span><input formControlName="city" autocomplete="address-level2" placeholder="Ex. Mahdia"></label>
+            <label class="field"><span>Téléphone</span><input type="tel" formControlName="phone" autocomplete="tel" placeholder="+216 2X XXX XXX"></label>
+            <label class="field field-full"><span>Dernier don <small>(facultatif)</small></span><input type="date" formControlName="lastDonationDate" [max]="today"></label>
+            <label class="field field-full"><span>Adresse e-mail</span><input type="email" formControlName="email" autocomplete="email" placeholder="nom@exemple.tn"></label>
+            <label class="field field-full"><span>Mot de passe <small>(8 caractères minimum)</small></span><input type="password" formControlName="password" autocomplete="new-password" placeholder="Créer un mot de passe"></label>
+            <button class="button button-primary button-wide field-full" type="submit" [disabled]="busy()">{{ busy() ? 'Création…' : 'Créer mon compte donneur' }}<span aria-hidden="true">→</span></button>
+          </form>
+        } @else {
+          <form class="form-stack" [formGroup]="hospitalForm" (ngSubmit)="submitRegistration()">
+            <label class="field"><span>Nom de l’établissement</span><input formControlName="hospitalName" placeholder="Hôpital ou centre de don"></label>
+            <label class="field"><span>Gouvernorat</span><select formControlName="governorate">@for (region of governorates; track region) { <option [value]="region">{{ formatRegion(region) }}</option> }</select></label>
+            <label class="field"><span>Ville</span><input formControlName="city" placeholder="Ex. Tunis"></label>
+            <label class="field"><span>Téléphone de contact</span><input type="tel" formControlName="phone" placeholder="+216 7X XXX XXX"></label>
+            <label class="field"><span>E-mail professionnel</span><input type="email" formControlName="email" autocomplete="email" placeholder="contact@hopital.tn"></label>
+            <label class="field"><span>Mot de passe</span><input type="password" formControlName="password" autocomplete="new-password" placeholder="8 caractères minimum"></label>
+            <button class="button button-primary button-wide" type="submit" [disabled]="busy()">{{ busy() ? 'Création…' : 'Créer le compte établissement' }}<span aria-hidden="true">→</span></button>
+          </form>
+        }
+      }
+      <p class="auth-footnote"><span class="secure-dot"></span> Connexion sécurisée · Données protégées</p>
+    </div>
+  </section>
+</main>

@@ -1,0 +1,87 @@
+export const BLOOD_TYPES = [
+  'A_POSITIVE', 'A_NEGATIVE', 'B_POSITIVE', 'B_NEGATIVE',
+  'AB_POSITIVE', 'AB_NEGATIVE', 'O_POSITIVE', 'O_NEGATIVE',
+] as const;
+
+export const GOVERNORATES = [
+  'TUNIS', 'ARIANA', 'BEN_AROUS', 'MANOUBA', 'NABEUL', 'ZAGHOUAN', 'BIZERTE',
+  'BEJA', 'JENDOUBA', 'KEF', 'SILIANA', 'SOUSSE', 'MONASTIR', 'MAHDIA', 'SFAX',
+  'KAIROUAN', 'KASSERINE', 'SIDI_BOUZID', 'GABES', 'MEDENINE', 'TATAOUINE',
+  'GAFSA', 'TOZEUR', 'KEBILI',
+] as const;
+
+export type BloodType = typeof BLOOD_TYPES[number];
+export type Governorate = typeof GOVERNORATES[number];
+export type UserRole = 'DONOR' | 'HOSPITAL';
+export type Urgency = 'NORMAL' | 'URGENT' | 'CRITICAL';
+export type RequestStatus = 'ACTIVE' | 'FULFILLED' | 'CANCELLED' | 'EXPIRED';
+
+export interface AuthResponse {
+  accessToken: string;
+  tokenType: string;
+  role: UserRole;
+  email: string;
+}
+
+export interface DonorProfile {
+  id: number;
+  fullName: string;
+  email: string;
+  bloodType: BloodType;
+  governorate: Governorate;
+  city: string;
+  phone: string;
+  lastDonationDate: string | null;
+  available: boolean;
+}
+
+export interface BloodRequest {
+  id: number;
+  bloodType: BloodType;
+  governorate: Governorate;
+  city: string;
+  quantityBags: number;
+  urgency: Urgency;
+  hospitalName: string;
+  hospitalPhone: string;
+  contactPhone: string;
+  expiresAt: string;
+  status: RequestStatus;
+  pledgedDonors: number;
+  createdAt: string;
+}
+
+export interface Pledge {
+  id: number;
+  donorName: string;
+  donorEmail: string;
+  donorPhone: string;
+  status: 'COMMITTED' | 'WITHDRAWN';
+  createdAt: string;
+}
+
+export interface DonorRegistration {
+  email: string;
+  password: string;
+  fullName: string;
+  bloodType: BloodType;
+  governorate: Governorate;
+  city: string;
+  phone: string;
+  lastDonationDate: string | null;
+}
+
+export interface HospitalRegistration {
+  email: string;
+  password: string;
+  hospitalName: string;
+  governorate: Governorate;
+  city: string;
+  phone: string;
+}
+
+export function displayGovernorate(region: string): string {
+  return region.toLocaleLowerCase('fr-TN')
+    .replaceAll('_', ' ')
+    .replace(/(^|\s)\p{L}/gu, letter => letter.toLocaleUpperCase('fr-TN'));
+}

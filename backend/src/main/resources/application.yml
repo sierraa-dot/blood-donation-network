@@ -1,0 +1,30 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: blood-donation-network
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/blood_donation}
+    username: ${SPRING_DATASOURCE_USERNAME:bdn}
+    password: ${SPRING_DATASOURCE_PASSWORD:bdn_dev_password}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+
+app:
+  seed:
+    enabled: ${SEED_DATA:true}
+  cors:
+    allowed-origins: ${APP_CORS_ORIGINS:http://localhost:4200}
+  jwt:
+    secret: ${JWT_SECRET:dev-only-change-this-secret-key-to-at-least-32-bytes}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}

@@ -1,0 +1,51 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import {
+  BloodRequest, DonorProfile, Governorate, Pledge, RequestStatus,
+} from './models';
+
+@Injectable({ providedIn: 'root' })
+export class NetworkService {
+  private readonly http = inject(HttpClient);
+
+  donorProfile(): Observable<DonorProfile> {
+    return this.http.get<DonorProfile>('/api/donors/me');
+  }
+
+  setAvailability(available: boolean): Observable<DonorProfile> {
+    return this.http.patch<DonorProfile>('/api/donors/me/availability', { available });
+  }
+
+  matchingRequests(): Observable<BloodRequest[]> {
+    return this.http.get<BloodRequest[]>('/api/donors/me/requests');
+  }
+
+  pledge(requestId: number): Observable<Pledge> {
+    return this.http.post<Pledge>(`/api/requests/${requestId}/pledges`, {});
+  }
+
+  hospitalRequests(): Observable<BloodRequest[]> {
+    return this.http.get<BloodRequest[]>('/api/hospital/requests');
+  }
+
+  createRequest(payload: {
+    bloodType: string;
+    governorate: Governorate;
+    city: string;
+    quantityBags: number;
+    urgency: string;
+    contactPhone: string;
+    expiresAt: string;
+  }): Observable<BloodRequest> {
+    return this.http.post<BloodRequest>('/api/hospital/requests', payload);
+  }
+
+  pledges(requestId: number): Observable<Pledge[]> {
+    return this.http.get<Pledge[]>(`/api/hospital/requests/${requestId}/pledges`);
+  }
+
+  changeStatus(requestId: number, status: Extract<RequestStatus, 'FULFILLED' | 'CANCELLED'>): Observable<BloodRequest> {
+    return this.http.patch<BloodRequest>(`/api/hospital/requests/${requestId}/status`, { status });
+  }
+}

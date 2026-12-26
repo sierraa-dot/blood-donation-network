@@ -1,0 +1,61 @@
+<main class="dashboard-page hospital-page">
+  <div class="page-heading">
+    <div><p class="eyebrow">ESPACE ÉTABLISSEMENT</p><h1>Centre de coordination.</h1><p class="page-subtitle">Publiez une demande et suivez les engagements en temps réel.</p></div>
+    <span class="hospital-kicker"><span class="hospital-kicker-dot"></span> Réseau national · Tunisie</span>
+  </div>
+
+  @if (error()) { <div class="form-alert dashboard-error" role="alert">{{ error() }}</div> }
+  @if (success()) { <div class="success-alert" role="status"><span>✓</span>{{ success() }}</div> }
+
+  <div class="hospital-layout">
+    <section class="publish-panel">
+      <div class="panel-heading"><div><p class="eyebrow">NOUVELLE DEMANDE</p><h2>Créer une alerte</h2></div><span class="panel-step">01</span></div>
+      <p class="panel-description">Les donneurs compatibles de votre gouvernorat recevront une notification immédiate.</p>
+      <form class="form-stack form-grid hospital-form" [formGroup]="requestForm" (ngSubmit)="createRequest()">
+        <label class="field"><span>Groupe sanguin requis</span><select formControlName="bloodType">@for (type of bloodTypes; track type) { <option [value]="type">{{ formatBlood(type) }}</option> }</select></label>
+        <label class="field"><span>Niveau d’urgence</span><select formControlName="urgency"><option value="NORMAL">Normal</option><option value="URGENT">Urgent</option><option value="CRITICAL">Critique</option></select></label>
+        <label class="field"><span>Gouvernorat</span><select formControlName="governorate">@for (region of governorates; track region) { <option [value]="region">{{ formatRegion(region) }}</option> }</select></label>
+        <label class="field"><span>Ville</span><input formControlName="city" placeholder="Ex. Monastir"></label>
+        <label class="field"><span>Nombre de poches</span><input type="number" min="1" max="100" formControlName="quantityBags"></label>
+        <label class="field"><span>Téléphone de contact</span><input type="tel" formControlName="contactPhone" placeholder="+216 7X XXX XXX"></label>
+        <label class="field field-full"><span>Expiration de la demande</span><input type="datetime-local" formControlName="expiresAt" [min]="today"></label>
+        <button class="button button-primary button-wide field-full" type="submit" [disabled]="busy()">{{ busy() ? 'Publication…' : 'Publier l’alerte' }}<span aria-hidden="true">→</span></button>
+      </form>
+      <div class="privacy-note"><span class="privacy-icon" aria-hidden="true">i</span><span>Seuls les donneurs compatibles et disponibles seront notifiés. Les informations de contact sont partagées avec les donneurs engagés.</span></div>
+    </section>
+
+    <section class="requests-panel">
+      <div class="panel-heading"><div><p class="eyebrow">SUIVI DES DEMANDES</p><h2>Vos alertes</h2></div><span class="count-pill">{{ requests().length }}</span></div>
+      @if (loading()) {
+        <div class="loading-line"><span class="spinner"></span> Chargement…</div>
+      } @else if (requests().length) {
+        <div class="hospital-requests-list">
+          @for (request of requests(); track request.id) {
+            <button type="button" class="hospital-request" [class.hospital-request-selected]="selected()?.id === request.id" (click)="selectRequest(request)">
+              <span class="blood-type-badge">{{ formatBlood(request.bloodType) }}</span>
+              <span class="hospital-request-copy"><strong>{{ request.city }} · {{ formatRegion(request.governorate) }}</strong><small>{{ request.hospitalName }} · {{ request.quantityBags }} poche{{ request.quantityBags > 1 ? 's' : '' }}</small></span>
+              <span class="request-side"><span class="urgency-tag" [class]="'urgency-tag urgency-' + request.urgency.toLowerCase()">{{ request.urgency === 'CRITICAL' ? 'Critique' : request.urgency === 'URGENT' ? 'Urgent' : 'Normal' }}</span><small class="status-text" [class.status-closed]="request.status !== 'ACTIVE'">{{ request.status === 'ACTIVE' ? 'Active' : request.status === 'FULFILLED' ? 'Satisfaite' : request.status === 'CANCELLED' ? 'Annulée' : 'Expirée' }}</small></span>
+            </button>
+          }
+        </div>
+        @if (selected(); as request) {
+          <section class="pledges-panel">
+            <div class="pledges-heading"><div><p class="eyebrow">DONNEURS ENGAGÉS</p><h3>{{ request.pledgedDonors }} réponse{{ request.pledgedDonors > 1 ? 's' : '' }}</h3></div><span class="panel-step">{{ request.id.toString().padStart(2, '0') }}</span></div>
+            @if (request.status === 'ACTIVE') {
+              @if (pledges().length) {
+                <div class="pledge-list">@for (pledge of pledges(); track pledge.id) { <div class="pledge-row"><span class="pledge-avatar">{{ pledge.donorName.slice(0, 1).toUpperCase() }}</span><span class="pledge-copy"><strong>{{ pledge.donorName }}</strong><small>{{ pledge.donorEmail }}</small></span><a class="phone-link" [href]="'tel:' + pledge.donorPhone">{{ pledge.donorPhone }}</a></div> }</div>
+              } @else {
+                <p class="pledge-empty">Aucun engagement pour l’instant. Les réponses apparaîtront ici.</p>
+              }
+              <div class="request-actions"><button class="button button-outline" type="button" [disabled]="busy()" (click)="closeRequest('CANCELLED')">Annuler</button><button class="button button-confirm" type="button" [disabled]="busy()" (click)="closeRequest('FULFILLED')">Marquer satisfaite <span aria-hidden="true">✓</span></button></div>
+            } @else {
+              <p class="pledge-empty">Cette demande est {{ request.status === 'FULFILLED' ? 'satisfaite' : request.status === 'CANCELLED' ? 'annulée' : 'expirée' }}. Les engagements ne sont plus modifiables.</p>
+            }
+          </section>
+        }
+      } @else {
+        <div class="empty-state"><span class="empty-mark" aria-hidden="true">+</span><h3>Vos alertes apparaîtront ici</h3><p>Publiez votre première demande pour mobiliser les donneurs de votre région.</p></div>
+      }
+    </section>
+  </div>
+</main>

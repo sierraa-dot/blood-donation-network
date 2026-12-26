@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { errorMessage } from '../../core/error-message';
 import { NetworkService } from '../../core/network.service';
@@ -11,7 +11,7 @@ import { BLOOD_TYPES, BloodRequest, displayGovernorate, GOVERNORATES, Pledge } f
   imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './hospital-dashboard.component.html',
 })
-export class HospitalDashboardComponent implements OnInit {
+export class HospitalDashboardComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly network = inject(NetworkService);
 
@@ -25,6 +25,7 @@ export class HospitalDashboardComponent implements OnInit {
   readonly error = signal('');
   readonly success = signal('');
   readonly today = new Date().toISOString().slice(0, 16);
+  private refreshTimer?: ReturnType<typeof setInterval>;
 
   readonly requestForm = this.fb.nonNullable.group({
     bloodType: ['O_NEGATIVE', Validators.required],
@@ -38,6 +39,11 @@ export class HospitalDashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadRequests();
+    this.refreshTimer = setInterval(() => this.refreshRequests(), 15_000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.refreshTimer) clearInterval(this.refreshTimer);
   }
 
   formatBlood(type: string): string {
@@ -56,8 +62,14 @@ export class HospitalDashboardComponent implements OnInit {
     this.selected.set(request);
     this.pledges.set([]);
     if (request.status !== 'ACTIVE') return;
-    this.network.pledges(request.id).subscribe({
-      next: pledges => this.pledges.set(pledges),
+    this.refreshPledges(request.id);
+  }
+
+  private refreshPledges(requestId: number): void {
+    this.network.pledges(requestId).subscribe({
+      next: pledges => {
+        if (this.selected()?.id === requestId) this.pledges.set(pledges);
+      },
       error: error => this.error.set(errorMessage(error, 'Impossible de charger les engagements.')),
     });
   }
@@ -122,6 +134,22 @@ export class HospitalDashboardComponent implements OnInit {
       },
       error: error => this.error.set(errorMessage(error, 'Impossible de charger les demandes.')),
       complete: () => this.loading.set(false),
+    });
+  }
+
+  private refreshRequests(): void {
+    this.network.hospitalRequests().subscribe({
+      next: requests => {
+        this.requests.set(requests);
+        const selected = this.selected();
+        if (!selected) return;
+        const refreshed = requests.find(request => request.id === selected.id);
+        if (!refreshed) return;
+        this.selected.set(refreshed);
+        if (refreshed.status === 'ACTIVE') this.refreshPledges(refreshed.id);
+        else this.pledges.set([]);
+      },
+      error: error => this.error.set(errorMessage(error, 'Impossible d’actualiser les demandes.')),
     });
   }
 

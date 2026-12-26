@@ -110,7 +110,7 @@ public class BloodRequestService {
     }
 
     @Transactional
-    @CacheEvict(value = "activeRequests", allEntries = true)
+    @CacheEvict(value = "activeRequests", allEntries = true, beforeInvocation = false)
     public PledgeResponse pledge(String email, Long requestId) {
         DonorProfile donor = donorRepository.findByUserEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Donor profile not found"));
@@ -131,11 +131,11 @@ public class BloodRequestService {
             throw new IllegalArgumentException("This request does not match your blood type and governorate");
         }
 
-        DonationPledge pledge = pledgeRepository.findByRequestIdAndDonorId(requestId, donor.getId())
-                .orElseGet(() -> new DonationPledge(request, donor));
-        if (pledge.getStatus() == PledgeStatus.COMMITTED) {
+        var existingPledge = pledgeRepository.findByRequestIdAndDonorId(requestId, donor.getId());
+        if (existingPledge.isPresent() && existingPledge.get().getStatus() == PledgeStatus.COMMITTED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already committed to this request");
         }
+        DonationPledge pledge = existingPledge.orElseGet(() -> new DonationPledge(request, donor));
         pledge.setStatus(PledgeStatus.COMMITTED);
         return toPledgeResponse(pledgeRepository.save(pledge));
     }

@@ -12,22 +12,37 @@ import org.springframework.transaction.annotation.Transactional;
 
 import tn.bdn.dto.request.AvailabilityRequest;
 import tn.bdn.dto.response.DonorResponse;
+import tn.bdn.dto.response.DonorPledgeHistoryResponse;
 import tn.bdn.entity.DonorProfile;
 import tn.bdn.entity.Governorate;
 import tn.bdn.exception.ResourceNotFoundException;
+import tn.bdn.repository.DonationPledgeRepository;
 import tn.bdn.repository.DonorProfileRepository;
 
 @Service
 public class DonorService {
     private final DonorProfileRepository donorRepository;
+    private final DonationPledgeRepository pledgeRepository;
 
-    public DonorService(DonorProfileRepository donorRepository) {
+    public DonorService(DonorProfileRepository donorRepository, DonationPledgeRepository pledgeRepository) {
         this.donorRepository = donorRepository;
+        this.pledgeRepository = pledgeRepository;
     }
 
     @Transactional(readOnly = true)
     public DonorResponse getProfile(String email) {
         return toResponse(findDonor(email));
+    }
+
+    @Transactional(readOnly = true)
+    public List<DonorPledgeHistoryResponse> pledgeHistory(String email) {
+        DonorProfile donor = findDonor(email);
+        return pledgeRepository.findByDonorIdOrderByCreatedAtDesc(donor.getId()).stream()
+                .map(pledge -> new DonorPledgeHistoryResponse(pledge.getId(),
+                        pledge.getRequest().getHospital().getName(), pledge.getRequest().getGovernorate(),
+                        pledge.getRequest().getBloodType(), pledge.getRequest().getUrgency(), pledge.getStatus(),
+                        pledge.getCreatedAt(), pledge.getFulfilledAt()))
+                .toList();
     }
 
     @Transactional

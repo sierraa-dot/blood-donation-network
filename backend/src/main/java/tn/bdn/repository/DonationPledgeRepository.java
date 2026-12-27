@@ -14,6 +14,7 @@ public interface DonationPledgeRepository extends JpaRepository<DonationPledge, 
     boolean existsByRequestIdAndDonorIdAndStatus(Long requestId, Long donorId, PledgeStatus status);
     Optional<DonationPledge> findByRequestIdAndDonorId(Long requestId, Long donorId);
     Optional<DonationPledge> findByIdAndRequestId(Long id, Long requestId);
+    List<DonationPledge> findByDonorIdOrderByCreatedAtDesc(Long donorId);
     List<DonationPledge> findByDonorIdAndStatusIn(Long donorId, List<PledgeStatus> statuses);
     List<DonationPledge> findByRequestIdOrderByCreatedAtAsc(Long requestId);
     List<DonationPledge> findByRequestIdAndStatusOrderByCreatedAtAsc(Long requestId, PledgeStatus status);

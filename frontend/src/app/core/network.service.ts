@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  BloodRequest, DonorProfile, Governorate, HospitalStats, Pledge, PledgeStatus, RequestStatus,
+  BloodRequest, DonorPledgeHistory, DonorProfile, Governorate, HospitalStats, Pledge, PledgeStatus, RequestStatus,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -19,6 +19,10 @@ export class NetworkService {
 
   matchingRequests(): Observable<BloodRequest[]> {
     return this.http.get<BloodRequest[]>('/api/donors/me/requests');
+  }
+
+  donorHistory(): Observable<DonorPledgeHistory[]> {
+    return this.http.get<DonorPledgeHistory[]>('/api/donors/me/history');
   }
 
   pledge(requestId: number): Observable<Pledge> {

@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tn.bdn.dto.request.AvailabilityRequest;
 import tn.bdn.dto.response.BloodRequestResponse;
 import tn.bdn.dto.response.DonorResponse;
+import tn.bdn.dto.response.DonorPledgeHistoryResponse;
 import tn.bdn.service.BloodRequestService;
 import tn.bdn.service.DonorService;
 
@@ -39,5 +40,10 @@ public class DonorController {
     @GetMapping("/requests")
     public List<BloodRequestResponse> matchingRequests(Principal principal) {
         return requestService.matchingForDonor(principal.getName());
+    }
+
+    @GetMapping("/history")
+    public List<DonorPledgeHistoryResponse> pledgeHistory(Principal principal) {
+        return donorService.pledgeHistory(principal.getName());
     }
 }

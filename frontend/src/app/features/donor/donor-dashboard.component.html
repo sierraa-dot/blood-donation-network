@@ -1,4 +1,4 @@
-<main class="dashboard-page">
+<main class="dashboard-page" [hidden]="selectedCertificate() !== null">
   <div class="page-heading">
     <div><p class="eyebrow">ESPACE DONNEUR</p><h1>Bonjour{{ profile() ? ', ' + profile()!.fullName.split(' ')[0] : '' }}.</h1><p class="page-subtitle">Votre disponibilité peut faire toute la différence.</p></div>
     <div class="live-state" [class.live-state-on]="connected()"><span class="live-dot"></span>{{ connected() ? 'Alertes en direct' : 'Connexion aux alertes…' }}</div>
@@ -41,15 +41,42 @@
           <button type="button" class="availability-toggle" role="switch" [attr.aria-checked]="donor.available" [attr.aria-label]="donor.available ? 'Désactiver la disponibilité' : 'Activer la disponibilité'" [disabled]="busy() || (!donor.available && !canBecomeAvailable)" (click)="toggleAvailability()"><span></span></button>
         </section>
 
-        <div class="section-heading"><div><p class="eyebrow">AUTOUR DE VOUS</p><h2>Demandes compatibles</h2></div><span class="count-pill">{{ requests().length }} demande{{ requests().length > 1 ? 's' : '' }}</span></div>
-        <div class="dashboard-filters" aria-label="Filtres des demandes">
+        <div class="donor-tabs" role="tablist" aria-label="Espace donneur">
+          <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'requests'" [class.donor-tab-active]="activeTab() === 'requests'" (click)="showRequests()">Demandes</button>
+          <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'history'" [class.donor-tab-active]="activeTab() === 'history'" (click)="showHistory()">Historique des dons</button>
+        </div>
+
+        @if (activeTab() === 'history') {
+          <div class="section-heading history-heading"><div><p class="eyebrow">VOS ENGAGEMENTS</p><h2>Historique des dons</h2></div><span class="count-pill">{{ pledgeHistory().length }}</span></div>
+          @if (historyLoading()) {
+            <div class="loading-line"><span class="spinner"></span> Chargement de votre historique…</div>
+          } @else if (pledgeHistory().length) {
+            <div class="donation-history-list">
+              @for (pledge of pledgeHistory(); track pledge.id) {
+                <article class="donation-history-row">
+                  <div class="history-date"><span>{{ pledge.status === 'FULFILLED' && pledge.fulfilledAt ? 'Date du don' : 'Date de l’engagement' }}</span><strong>{{ formatLongDate(pledgeDate(pledge)) }}</strong></div>
+                  <div class="history-details"><strong>{{ pledge.hospitalName }}</strong><small>{{ formatBlood(pledge.bloodType) }} · {{ formatRegion(pledge.governorate) }} · {{ pledge.urgency === 'CRITICAL' ? 'Critique' : pledge.urgency === 'URGENT' ? 'Urgent' : 'Normal' }}</small></div>
+                  <span class="history-status" [class]="'history-status history-status-' + pledge.status.toLowerCase()">{{ pledgeStatusLabel(pledge.status) }}</span>
+                  @if (pledge.status === 'FULFILLED') {
+                    <button class="button button-outline certificate-button" type="button" (click)="openCertificate(pledge)">Attestation de don</button>
+                  }
+                </article>
+              }
+            </div>
+          } @else {
+            <div class="empty-state"><h3>Aucun engagement enregistré</h3><p>Vos engagements et dons confirmés apparaîtront ici.</p></div>
+          }
+        }
+
+        <div class="section-heading" [hidden]="activeTab() !== 'requests'"><div><p class="eyebrow">AUTOUR DE VOUS</p><h2>Demandes compatibles</h2></div><span class="count-pill">{{ requests().length }} demande{{ requests().length > 1 ? 's' : '' }}</span></div>
+        <div class="dashboard-filters" aria-label="Filtres des demandes" [hidden]="activeTab() !== 'requests'">
           <label class="filter-field"><span>Groupe sanguin</span><select [value]="bloodTypeFilter()" (change)="setBloodTypeFilter($any($event.target).value)"><option value="ALL">Tous</option>@for (type of bloodTypes; track type) { <option [value]="type">{{ formatBlood(type) }}</option> }</select></label>
           <label class="filter-field"><span>Urgence</span><select [value]="urgencyFilter()" (change)="setUrgencyFilter($any($event.target).value)"><option value="ALL">Toutes</option>@for (level of urgencyLevels; track level) { <option [value]="level">{{ level === 'CRITICAL' ? 'Critique' : level === 'URGENT' ? 'Urgent' : 'Normal' }}</option> }</select></label>
           <label class="filter-field filter-location"><span>Ville ou gouvernorat</span><input type="search" [value]="locationFilter()" (input)="locationFilter.set($any($event.target).value)" placeholder="Ex. Sousse"></label>
           <button class="filter-reset" type="button" [disabled]="bloodTypeFilter() === 'ALL' && urgencyFilter() === 'ALL' && !locationFilter()" (click)="resetFilters()">Effacer</button>
         </div>
         @if (filteredRequests().length) {
-          <div class="request-list">
+          <div class="request-list" [hidden]="activeTab() !== 'requests'">
             @for (request of filteredRequests(); track request.id) {
               <article class="request-row">
                 <div class="blood-type-badge">{{ formatBlood(request.bloodType) }}</div>
@@ -70,9 +97,9 @@
             }
           </div>
         } @else if (requests().length) {
-          <div class="empty-state filter-empty"><h3>Aucune demande ne correspond</h3><p>Modifiez vos critères ou effacez les filtres.</p><button class="button button-outline" type="button" (click)="resetFilters()">Effacer les filtres</button></div>
+          <div class="empty-state filter-empty" [hidden]="activeTab() !== 'requests'"><h3>Aucune demande ne correspond</h3><p>Modifiez vos critères ou effacez les filtres.</p><button class="button button-outline" type="button" (click)="resetFilters()">Effacer les filtres</button></div>
         } @else {
-          <div class="empty-state"><span class="empty-mark" aria-hidden="true">+</span><h3>Aucune demande pour le moment</h3><p>Les nouvelles alertes de {{ formatRegion(donor.governorate) }} apparaîtront ici.</p></div>
+          <div class="empty-state" [hidden]="activeTab() !== 'requests'"><span class="empty-mark" aria-hidden="true">+</span><h3>Aucune demande pour le moment</h3><p>Les nouvelles alertes de {{ formatRegion(donor.governorate) }} apparaîtront ici.</p></div>
         }
       </section>
 
@@ -88,3 +115,25 @@
     </div>
   }
 </main>
+
+@if (selectedCertificate(); as certificate) {
+  <section class="certificate-screen" aria-label="Attestation de don">
+    <div class="certificate-actions">
+      <button class="button button-outline" type="button" (click)="closeCertificate()">Retour à l’historique</button>
+      <button class="button button-primary" type="button" (click)="printCertificate()">Imprimer l’attestation</button>
+    </div>
+    <article class="donation-certificate">
+      <p class="certificate-eyebrow">RÉSEAU DON · TUNISIE</p>
+      <h1>Attestation de don de sang</h1>
+      <div class="certificate-rule"></div>
+      <p class="certificate-statement">Nous attestons que <strong>{{ profile()?.fullName }}</strong> a effectué un don de sang auprès de l’établissement suivant.</p>
+      <dl class="certificate-details">
+        <div><dt>Groupe sanguin</dt><dd>{{ formatBlood(certificate.bloodType) }}</dd></div>
+        <div><dt>Établissement</dt><dd>{{ certificate.hospitalName }}</dd></div>
+        <div><dt>Gouvernorat</dt><dd>{{ formatRegion(certificate.governorate) }}</dd></div>
+        <div><dt>{{ certificate.fulfilledAt ? 'Date du don' : 'Date enregistrée' }}</dt><dd>{{ formatLongDate(pledgeDate(certificate)) }}{{ certificate.fulfilledAt ? '' : ' (date de l’engagement)' }}</dd></div>
+      </dl>
+      <footer class="certificate-footer"><span>Référence de l’attestation</span><strong>{{ certificateReference(certificate) }}</strong></footer>
+    </article>
+  </section>
+}

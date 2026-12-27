@@ -66,6 +66,17 @@ export interface Pledge {
   createdAt: string;
 }
 
+export interface DonorPledgeHistory {
+  id: number;
+  hospitalName: string;
+  governorate: Governorate;
+  bloodType: BloodType;
+  urgency: Urgency;
+  status: PledgeStatus;
+  createdAt: string;
+  fulfilledAt: string | null;
+}
+
 export interface PledgeStatusNotification {
   requestId: number;
   pledgeId: number;

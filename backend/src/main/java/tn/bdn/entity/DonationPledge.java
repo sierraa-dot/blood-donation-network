@@ -39,6 +39,9 @@ public class DonationPledge {
     @Column(nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
+    @Column(name = "fulfilled_at")
+    private Instant fulfilledAt;
+
     protected DonationPledge() {}
 
     public DonationPledge(BloodRequest request, DonorProfile donor) {
@@ -51,5 +54,9 @@ public class DonationPledge {
     public DonorProfile getDonor() { return donor; }
     public PledgeStatus getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
-    public void setStatus(PledgeStatus status) { this.status = status; }
+    public Instant getFulfilledAt() { return fulfilledAt; }
+    public void setStatus(PledgeStatus status) {
+        this.status = status;
+        this.fulfilledAt = status == PledgeStatus.FULFILLED ? Instant.now() : null;
+    }
 }

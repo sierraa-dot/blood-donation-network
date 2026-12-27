@@ -5,7 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { AlertSocketService } from '../../core/alert-socket.service';
 import { errorMessage } from '../../core/error-message';
 import { NetworkService } from '../../core/network.service';
-import { BLOOD_TYPES, BloodRequest, BloodType, displayGovernorate, DonorProfile, PledgeStatusNotification, Urgency } from '../../core/models';
+import { BLOOD_TYPES, BloodRequest, BloodType, displayGovernorate, DonorPledgeHistory, DonorProfile, PledgeStatusNotification, Urgency } from '../../core/models';
 
 @Component({
   selector: 'bdn-donor-dashboard',
@@ -19,6 +19,11 @@ export class DonorDashboardComponent implements OnInit, OnDestroy {
 
   readonly profile = signal<DonorProfile | null>(null);
   readonly requests = signal<BloodRequest[]>([]);
+  readonly pledgeHistory = signal<DonorPledgeHistory[]>([]);
+  readonly activeTab = signal<'requests' | 'history'>('requests');
+  readonly historyLoading = signal(false);
+  readonly historyLoaded = signal(false);
+  readonly selectedCertificate = signal<DonorPledgeHistory | null>(null);
   readonly bloodTypes = BLOOD_TYPES;
   readonly urgencyLevels: Urgency[] = ['NORMAL', 'URGENT', 'CRITICAL'];
   readonly bloodTypeFilter = signal<BloodType | 'ALL'>('ALL');
@@ -95,6 +100,58 @@ export class DonorDashboardComponent implements OnInit, OnDestroy {
     this.bloodTypeFilter.set('ALL');
     this.urgencyFilter.set('ALL');
     this.locationFilter.set('');
+  }
+
+  showRequests(): void {
+    this.activeTab.set('requests');
+  }
+
+  showHistory(): void {
+    this.activeTab.set('history');
+    if (this.historyLoaded() || this.historyLoading()) return;
+    this.historyLoading.set(true);
+    this.network.donorHistory().pipe(finalize(() => this.historyLoading.set(false))).subscribe({
+      next: history => {
+        this.pledgeHistory.set(history);
+        this.historyLoaded.set(true);
+      },
+      error: error => this.error.set(errorMessage(error, 'Impossible de charger votre historique de dons.')),
+    });
+  }
+
+  openCertificate(pledge: DonorPledgeHistory): void {
+    this.selectedCertificate.set(pledge);
+  }
+
+  closeCertificate(): void {
+    this.selectedCertificate.set(null);
+  }
+
+  printCertificate(): void {
+    window.print();
+  }
+
+  pledgeDate(pledge: DonorPledgeHistory): string {
+    return pledge.fulfilledAt ?? pledge.createdAt;
+  }
+
+  formatLongDate(date: string): string {
+    return new Intl.DateTimeFormat('fr-TN', { day: 'numeric', month: 'long', year: 'numeric' })
+      .format(new Date(date));
+  }
+
+  pledgeStatusLabel(status: DonorPledgeHistory['status']): string {
+    switch (status) {
+      case 'FULFILLED': return 'Don effectué';
+      case 'WITHDRAWN': return 'Retiré';
+      case 'CANCELLED': return 'Annulé';
+      case 'NO_SHOW': return 'Absent';
+      default: return 'Engagé';
+    }
+  }
+
+  certificateReference(pledge: DonorPledgeHistory): string {
+    return `BDN-${pledge.id.toString().padStart(8, '0')}`;
   }
 
   toggleAvailability(): void {

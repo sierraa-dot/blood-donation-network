@@ -6,11 +6,12 @@ import { AlertSocketService } from '../../core/alert-socket.service';
 import { errorMessage } from '../../core/error-message';
 import { NetworkService } from '../../core/network.service';
 import { BLOOD_TYPES, BloodRequest, BloodType, displayGovernorate, DonorPledgeHistory, DonorProfile, PledgeStatusNotification, Urgency } from '../../core/models';
+import { DonorRequestMapComponent } from './donor-request-map.component';
 
 @Component({
   selector: 'bdn-donor-dashboard',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, DonorRequestMapComponent],
   templateUrl: './donor-dashboard.component.html',
 })
 export class DonorDashboardComponent implements OnInit, OnDestroy {
@@ -19,6 +20,7 @@ export class DonorDashboardComponent implements OnInit, OnDestroy {
 
   readonly profile = signal<DonorProfile | null>(null);
   readonly requests = signal<BloodRequest[]>([]);
+  readonly mapVisible = signal(false);
   readonly pledgeHistory = signal<DonorPledgeHistory[]>([]);
   readonly activeTab = signal<'requests' | 'history'>('requests');
   readonly historyLoading = signal(false);
@@ -100,6 +102,17 @@ export class DonorDashboardComponent implements OnInit, OnDestroy {
     this.bloodTypeFilter.set('ALL');
     this.urgencyFilter.set('ALL');
     this.locationFilter.set('');
+  }
+
+  toggleMap(): void {
+    this.mapVisible.update(visible => !visible);
+  }
+
+  inspectRequest(request: BloodRequest): void {
+    this.activeTab.set('requests');
+    this.mapVisible.set(false);
+    setTimeout(() => document.getElementById(`donor-request-${request.id}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0);
   }
 
   showRequests(): void {

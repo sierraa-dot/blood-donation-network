@@ -68,7 +68,7 @@
           }
         }
 
-        <div class="section-heading" [hidden]="activeTab() !== 'requests'"><div><p class="eyebrow">AUTOUR DE VOUS</p><h2>Demandes compatibles</h2></div><span class="count-pill">{{ requests().length }} demande{{ requests().length > 1 ? 's' : '' }}</span></div>
+        <div class="section-heading" [hidden]="activeTab() !== 'requests'"><div><p class="eyebrow">AUTOUR DE VOUS</p><h2>Demandes compatibles</h2></div><div class="section-heading-tools"><span class="count-pill">{{ requests().length }} demande{{ requests().length > 1 ? 's' : '' }}</span><button class="map-toggle" type="button" [attr.aria-pressed]="mapVisible()" (click)="toggleMap()">{{ mapVisible() ? 'Afficher la liste' : 'Afficher la carte' }}</button></div></div>
         <div class="dashboard-filters" aria-label="Filtres des demandes" [hidden]="activeTab() !== 'requests'">
           <label class="filter-field"><span>Groupe sanguin</span><select [value]="bloodTypeFilter()" (change)="setBloodTypeFilter($any($event.target).value)"><option value="ALL">Tous</option>@for (type of bloodTypes; track type) { <option [value]="type">{{ formatBlood(type) }}</option> }</select></label>
           <label class="filter-field"><span>Urgence</span><select [value]="urgencyFilter()" (change)="setUrgencyFilter($any($event.target).value)"><option value="ALL">Toutes</option>@for (level of urgencyLevels; track level) { <option [value]="level">{{ level === 'CRITICAL' ? 'Critique' : level === 'URGENT' ? 'Urgent' : 'Normal' }}</option> }</select></label>
@@ -76,9 +76,12 @@
           <button class="filter-reset" type="button" [disabled]="bloodTypeFilter() === 'ALL' && urgencyFilter() === 'ALL' && !locationFilter()" (click)="resetFilters()">Effacer</button>
         </div>
         @if (filteredRequests().length) {
-          <div class="request-list" [hidden]="activeTab() !== 'requests'">
-            @for (request of filteredRequests(); track request.id) {
-              <article class="request-row">
+          @if (mapVisible()) {
+            <bdn-donor-request-map [requests]="filteredRequests()" (requestSelected)="inspectRequest($event)" />
+          } @else {
+            <div class="request-list" [hidden]="activeTab() !== 'requests'">
+              @for (request of filteredRequests(); track request.id) {
+              <article class="request-row" [id]="'donor-request-' + request.id">
                 <div class="blood-type-badge">{{ formatBlood(request.bloodType) }}</div>
                 <div class="request-details">
                   <div class="request-title-line"><h3>{{ request.hospitalName }}</h3><span class="urgency-tag" [class]="'urgency-tag urgency-' + request.urgency.toLowerCase()">{{ request.urgency === 'CRITICAL' ? 'Critique' : request.urgency === 'URGENT' ? 'Urgent' : 'Normal' }}</span>@if (request.status === 'EXPIRED') { <span class="status-badge status-badge-expired">Expiré</span> }</div>
@@ -95,7 +98,8 @@
                 }
               </article>
             }
-          </div>
+            </div>
+          }
         } @else if (requests().length) {
           <div class="empty-state filter-empty" [hidden]="activeTab() !== 'requests'"><h3>Aucune demande ne correspond</h3><p>Modifiez vos critères ou effacez les filtres.</p><button class="button button-outline" type="button" (click)="resetFilters()">Effacer les filtres</button></div>
         } @else {

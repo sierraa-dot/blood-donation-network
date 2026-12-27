@@ -1,13 +1,15 @@
 import { Injectable } from '@angular/core';
 import { Client, IMessage } from '@stomp/stompjs';
-import { BloodRequest } from './models';
+import { BloodRequest, PledgeStatusNotification } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class AlertSocketService {
   private client?: Client;
   private generation = 0;
 
-  async connect(onAlert: (alert: BloodRequest) => void, onState: (connected: boolean) => void): Promise<void> {
+  async connect(onAlert: (alert: BloodRequest) => void,
+                onPledgeUpdate: (update: PledgeStatusNotification) => void,
+                onState: (connected: boolean) => void): Promise<void> {
     this.disconnect();
     const generation = this.generation;
     let token: string | undefined;
@@ -40,6 +42,13 @@ export class AlertSocketService {
             onAlert(JSON.parse(message.body) as BloodRequest);
           } catch {
             console.warn('Received an unreadable blood alert notification.');
+          }
+        });
+        this.client?.subscribe('/user/queue/pledge-updates', (message: IMessage) => {
+          try {
+            onPledgeUpdate(JSON.parse(message.body) as PledgeStatusNotification);
+          } catch {
+            console.warn('Received an unreadable pledge status notification.');
           }
         });
       },

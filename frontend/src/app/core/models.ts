@@ -66,6 +66,13 @@ export interface Pledge {
   createdAt: string;
 }
 
+export interface PledgeStatusNotification {
+  requestId: number;
+  pledgeId: number;
+  status: Extract<PledgeStatus, 'FULFILLED' | 'CANCELLED'>;
+  requestStatus: RequestStatus;
+}
+
 export interface DonorRegistration {
   email: string;
   password: string;

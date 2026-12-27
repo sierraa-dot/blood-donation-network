@@ -4,7 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { AlertSocketService } from '../../core/alert-socket.service';
 import { errorMessage } from '../../core/error-message';
 import { NetworkService } from '../../core/network.service';
-import { BloodRequest, displayGovernorate, DonorProfile } from '../../core/models';
+import { BloodRequest, displayGovernorate, DonorProfile, PledgeStatusNotification } from '../../core/models';
 
 @Component({
   selector: 'bdn-donor-dashboard',
@@ -23,10 +23,14 @@ export class DonorDashboardComponent implements OnInit, OnDestroy {
   readonly error = signal('');
   readonly connected = signal(false);
   readonly liveAlert = signal<BloodRequest | null>(null);
+  readonly liveNotice = signal('');
 
   ngOnInit(): void {
     this.load();
-    this.socket.connect(alert => this.receiveAlert(alert), state => this.connected.set(state));
+    this.socket.connect(
+      alert => this.receiveAlert(alert),
+      update => this.receivePledgeUpdate(update),
+      state => this.connected.set(state));
   }
 
   ngOnDestroy(): void {
@@ -122,6 +126,10 @@ export class DonorDashboardComponent implements OnInit, OnDestroy {
     this.liveAlert.set(null);
   }
 
+  dismissNotice(): void {
+    this.liveNotice.set('');
+  }
+
   private load(): void {
     this.loading.set(true);
     this.error.set('');
@@ -143,5 +151,20 @@ export class DonorDashboardComponent implements OnInit, OnDestroy {
   private receiveAlert(alert: BloodRequest): void {
     this.requests.update(current => [alert, ...current.filter(item => item.id !== alert.id)]);
     this.liveAlert.set(alert);
+  }
+
+  private receivePledgeUpdate(update: PledgeStatusNotification): void {
+    this.requests.update(items => items.flatMap(request => {
+      if (request.id !== update.requestId) return [request];
+      if (update.requestStatus !== 'ACTIVE') return [];
+      const fulfilled = update.status === 'FULFILLED';
+      return [{
+        ...request,
+        pledgedDonors: fulfilled ? request.pledgedDonors : Math.max(0, request.pledgedDonors - 1),
+        alreadyPledged: fulfilled,
+        myPledgeStatus: fulfilled ? 'FULFILLED' : null,
+      }];
+    }));
+    this.liveNotice.set('Votre engagement a été mis à jour.');
   }
 }

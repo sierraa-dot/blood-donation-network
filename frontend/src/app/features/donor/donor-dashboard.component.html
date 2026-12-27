@@ -7,8 +7,15 @@
   @if (liveAlert(); as alert) {
     <section class="live-alert" role="status">
       <span class="live-alert-mark" aria-hidden="true">!</span>
-      <div><strong>Nouvelle alerte compatible</strong><p>{{ formatBlood(alert.bloodType) }} · {{ alert.hospitalName }} · {{ formatRegion(alert.governorate) }}</p></div>
+      <div><strong>Nouvelle demande urgente compatible !</strong><p>{{ formatBlood(alert.bloodType) }} · {{ alert.hospitalName }} · {{ formatRegion(alert.governorate) }}</p></div>
       <button class="icon-button" type="button" aria-label="Fermer la notification" (click)="dismissAlert()">×</button>
+    </section>
+  }
+  @if (liveNotice()) {
+    <section class="live-alert" role="status">
+      <span class="live-alert-mark" aria-hidden="true">✓</span>
+      <div><strong>{{ liveNotice() }}</strong></div>
+      <button class="icon-button" type="button" aria-label="Fermer la notification" (click)="dismissNotice()">×</button>
     </section>
   }
 

@@ -223,7 +223,9 @@ public class BloodRequestService {
                 request.setStatus(RequestStatus.FULFILLED);
             }
         }
-        return toPledgeResponse(pledge);
+        PledgeResponse response = toPledgeResponse(pledge);
+        notificationService.notifyPledgeStatus(pledge);
+        return response;
     }
 
     private BloodRequestResponse toResponse(BloodRequest request) {

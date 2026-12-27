@@ -5,7 +5,10 @@ import org.springframework.stereotype.Service;
 
 import tn.bdn.dto.response.BloodRequestResponse;
 import tn.bdn.dto.response.DonorResponse;
+import tn.bdn.dto.response.PledgeStatusNotification;
 import tn.bdn.entity.BloodRequest;
+import tn.bdn.entity.DonationPledge;
+import tn.bdn.entity.PledgeStatus;
 import tn.bdn.entity.UrgencyLevel;
 
 @Service
@@ -29,5 +32,14 @@ public class AlertNotificationService {
                         donor.email(), "/queue/alerts", payload);
             }
         }
+    }
+
+    public void notifyPledgeStatus(DonationPledge pledge) {
+        if (pledge.getStatus() != PledgeStatus.FULFILLED && pledge.getStatus() != PledgeStatus.CANCELLED) {
+            return;
+        }
+        messagingTemplate.convertAndSendToUser(pledge.getDonor().getUser().getEmail(), "/queue/pledge-updates",
+                new PledgeStatusNotification(pledge.getRequest().getId(), pledge.getId(), pledge.getStatus(),
+                        pledge.getRequest().getStatus()));
     }
 }

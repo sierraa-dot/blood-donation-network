@@ -41,7 +41,7 @@ class BloodRequestServiceTest {
     private final HospitalProfileRepository hospitalRepository = mock(HospitalProfileRepository.class);
     private final DonorProfileRepository donorRepository = mock(DonorProfileRepository.class);
     private final DonationPledgeRepository pledgeRepository = mock(DonationPledgeRepository.class);
-        private final AlertNotificationService notificationService = new AlertNotificationService(null, null);
+        private final AlertNotificationService notificationService = mock(AlertNotificationService.class);
 
     private BloodRequestService service;
     private DonorProfile donor;
@@ -176,6 +176,7 @@ class BloodRequestServiceTest {
         assertEquals(LocalDate.now().plusDays(56), donor.getNextEligibleDate());
         assertFalse(donor.isAvailable());
         verify(donorRepository).save(donor);
+        verify(notificationService).notifyPledgeStatus(existing);
         CacheEvict cacheEvict = BloodRequestService.class.getMethod("updatePledgeStatus",
                 String.class, Long.class, Long.class, PledgeStatus.class).getAnnotation(CacheEvict.class);
         assertNotNull(cacheEvict);

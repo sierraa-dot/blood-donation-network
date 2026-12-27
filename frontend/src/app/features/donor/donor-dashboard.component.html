@@ -25,7 +25,7 @@
     <div class="loading-line"><span class="spinner"></span> Chargement de votre espace…</div>
   } @else if (profile(); as donor) {
     @if (donor.daysUntilEligible > 0 && donor.nextEligibleDate) {
-      <div class="cooldown-banner" role="status">Prochain don possible dans {{ donor.daysUntilEligible }} jours (le {{ formatEligibleDate(donor.nextEligibleDate) }}).</div>
+      <div class="cooldown-banner" role="status">Prochain don possible dans {{ donor.daysUntilEligible }} jours (le {{ formatEligibleDate(donor.nextEligibleDate) }}). Les engagements et l’activation de disponibilité restent bloqués jusque-là.</div>
     }
     <div class="donor-layout">
       <section class="donor-main">

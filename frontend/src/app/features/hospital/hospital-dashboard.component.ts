@@ -93,7 +93,7 @@ export class HospitalDashboardComponent implements OnInit, OnDestroy {
       next: request => {
         this.requests.update(items => [request, ...items]);
         this.selectRequest(request);
-        this.success.set('La demande a été publiée et les donneurs compatibles ont été alertés.');
+        this.success.set('La demande a été publiée. Les donneurs compatibles et disponibles sont avertis en temps réel.');
         this.busy.set(false);
         this.requestForm.patchValue({ city: '', quantityBags: 1 });
       },

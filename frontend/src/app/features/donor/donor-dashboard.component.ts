@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { finalize } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AlertSocketService } from '../../core/alert-socket.service';
 import { errorMessage } from '../../core/error-message';
@@ -75,10 +76,9 @@ export class DonorDashboardComponent implements OnInit, OnDestroy {
     }
     this.busy.set(true);
     this.error.set('');
-    this.network.setAvailability(next).subscribe({
+    this.network.setAvailability(next).pipe(finalize(() => this.busy.set(false))).subscribe({
       next: profile => this.profile.set(profile),
       error: error => this.error.set(errorMessage(error, 'Impossible de modifier votre disponibilité.')),
-      complete: () => this.busy.set(false),
     });
   }
 

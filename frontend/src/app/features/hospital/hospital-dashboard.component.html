@@ -34,7 +34,7 @@
             <button type="button" class="hospital-request" [class.hospital-request-selected]="selected()?.id === request.id" (click)="selectRequest(request)">
               <span class="blood-type-badge">{{ formatBlood(request.bloodType) }}</span>
               <span class="hospital-request-copy"><strong>{{ request.city }} · {{ formatRegion(request.governorate) }}</strong><small>{{ request.hospitalName }} · {{ request.quantityBags }} poche{{ request.quantityBags > 1 ? 's' : '' }}</small></span>
-              <span class="request-side"><span class="urgency-tag" [class]="'urgency-tag urgency-' + request.urgency.toLowerCase()">{{ request.urgency === 'CRITICAL' ? 'Critique' : request.urgency === 'URGENT' ? 'Urgent' : 'Normal' }}</span><small class="status-text" [class.status-closed]="request.status !== 'ACTIVE'">{{ request.status === 'ACTIVE' ? 'Active' : request.status === 'FULFILLED' ? 'Satisfaite' : request.status === 'CANCELLED' ? 'Annulée' : 'Expirée' }}</small></span>
+              <span class="request-side"><span class="urgency-tag" [class]="'urgency-tag urgency-' + request.urgency.toLowerCase()">{{ request.urgency === 'CRITICAL' ? 'Critique' : request.urgency === 'URGENT' ? 'Urgent' : 'Normal' }}</span>@if (request.status === 'EXPIRED') { <span class="status-badge status-badge-expired">Expiré</span> } @else { <small class="status-text" [class.status-closed]="request.status !== 'ACTIVE'">{{ request.status === 'ACTIVE' ? 'Active' : request.status === 'FULFILLED' ? 'Satisfaite' : 'Annulée' }}</small> }</span>
             </button>
           }
         </div>

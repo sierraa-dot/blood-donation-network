@@ -34,6 +34,9 @@ export interface DonorProfile {
   phone: string;
   lastDonationDate: string | null;
   available: boolean;
+  nextEligibleDate: string | null;
+  daysUntilEligible: number;
+  eligible: boolean;
 }
 
 export interface BloodRequest {

@@ -34,17 +34,14 @@ export class DonorDashboardComponent implements OnInit, OnDestroy {
   }
 
   get eligibleDate(): Date | null {
-    const lastDate = this.profile()?.lastDonationDate;
-    if (!lastDate) return null;
-    const [year, month, day] = lastDate.split('-').map(Number);
-    const targetMonth = month - 1 + 3;
-    const maxDay = new Date(Date.UTC(year, targetMonth + 1, 0)).getUTCDate();
-    return new Date(Date.UTC(year, targetMonth, Math.min(day, maxDay)));
+    const nextDate = this.profile()?.nextEligibleDate;
+    if (!nextDate) return null;
+    const [year, month, day] = nextDate.split('-').map(Number);
+    return new Date(Date.UTC(year, month - 1, day));
   }
 
   get canBecomeAvailable(): boolean {
-    const date = this.eligibleDate;
-    return !date || date.getTime() <= new Date(new Date().toDateString()).getTime();
+    return (this.profile()?.daysUntilEligible ?? 0) === 0;
   }
 
   formatBlood(type: string): string {
@@ -57,6 +54,11 @@ export class DonorDashboardComponent implements OnInit, OnDestroy {
 
   formatDate(date: string): string {
     return new Intl.DateTimeFormat('fr-TN', { day: 'numeric', month: 'short' }).format(new Date(date));
+  }
+
+  formatEligibleDate(date: string): string {
+    const [year, month, day] = date.split('-');
+    return `${day}/${month}/${year}`;
   }
 
   toggleAvailability(): void {

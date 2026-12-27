@@ -2,13 +2,16 @@ package tn.bdn.service;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -71,16 +74,32 @@ public class BloodRequestService {
     public List<BloodRequestResponse> matchingForDonor(String email) {
         DonorProfile donor = donorRepository.findByUserEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Donor profile not found"));
+        Instant now = Instant.now();
         Map<Long, PledgeStatus> pledgeStatuses = pledgeRepository.findByDonorIdAndStatusIn(
                 donor.getId(), List.of(PledgeStatus.COMMITTED, PledgeStatus.FULFILLED)).stream()
             .collect(Collectors.toMap(pledge -> pledge.getRequest().getId(), DonationPledge::getStatus));
-        return requestRepository.findByStatusAndGovernorateAndExpiresAtAfterOrderByCreatedAtDesc(
-                        RequestStatus.ACTIVE, donor.getGovernorate(), Instant.now()).stream()
+        return Stream.concat(
+                requestRepository.findByStatusAndGovernorateAndExpiresAtAfterOrderByCreatedAtDesc(
+                    RequestStatus.ACTIVE, donor.getGovernorate(), now).stream(),
+                requestRepository.findByStatusAndGovernorateAndExpiresAtBeforeOrderByCreatedAtDesc(
+                    RequestStatus.EXPIRED, donor.getGovernorate(), now).stream())
                 .filter(request -> donor.getBloodType().canDonateTo(request.getBloodType()))
             .map(request -> {
                 PledgeStatus pledgeStatus = pledgeStatuses.get(request.getId());
                 return toResponse(request, pledgeStatus != null, pledgeStatus);
             }).toList();
+    }
+
+    @Scheduled(fixedDelayString = "${app.requests.expiration-check-interval-ms:60000}")
+    @Transactional
+    @CacheEvict(value = "activeRequests", allEntries = true)
+    public void expireRequests() {
+        List<BloodRequest> expiredRequests = requestRepository
+                .findByStatusAndExpiresAtBeforeOrderByCreatedAtDesc(RequestStatus.ACTIVE, Instant.now());
+        expiredRequests.forEach(request -> request.setStatus(RequestStatus.EXPIRED));
+        if (!expiredRequests.isEmpty()) {
+            requestRepository.saveAll(expiredRequests);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -118,7 +137,7 @@ public class BloodRequestService {
     }
 
     @Transactional
-    @CacheEvict(value = "activeRequests", allEntries = true, beforeInvocation = false)
+    @CacheEvict(value = {"activeRequests", "availableDonors"}, allEntries = true, beforeInvocation = false)
     public PledgeResponse pledge(String email, Long requestId) {
         DonorProfile donor = donorRepository.findByUserEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Donor profile not found"));
@@ -127,12 +146,13 @@ public class BloodRequestService {
         if (request.getStatus() != RequestStatus.ACTIVE || !request.getExpiresAt().isAfter(Instant.now())) {
             throw new IllegalArgumentException("This blood request is no longer active");
         }
+        LocalDate nextEligibleDate = donor.getNextEligibleDate();
+        if (nextEligibleDate != null && nextEligibleDate.isAfter(LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Vous pourrez donner à nouveau à partir du "
+                    + nextEligibleDate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ".");
+        }
         if (!donor.isAvailable()) {
             throw new IllegalArgumentException("Set your availability to available before committing");
-        }
-        if (donor.getLastDonationDate() != null
-                && donor.getLastDonationDate().plusMonths(3).isAfter(LocalDate.now())) {
-            throw new IllegalArgumentException("Donors must wait at least three months after their last donation");
         }
         if (donor.getGovernorate() != request.getGovernorate()
                 || !donor.getBloodType().canDonateTo(request.getBloodType())) {
@@ -174,7 +194,7 @@ public class BloodRequestService {
     }
 
     @Transactional
-    @CacheEvict(value = "activeRequests", allEntries = true, beforeInvocation = false)
+    @CacheEvict(value = {"activeRequests", "availableDonors"}, allEntries = true, beforeInvocation = false)
     public PledgeResponse updatePledgeStatus(String hospitalEmail, Long requestId, Long pledgeId,
                                              PledgeStatus status) {
         if (status != PledgeStatus.FULFILLED && status != PledgeStatus.CANCELLED

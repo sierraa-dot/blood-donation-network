@@ -17,6 +17,9 @@
   @if (loading()) {
     <div class="loading-line"><span class="spinner"></span> Chargement de votre espace…</div>
   } @else if (profile(); as donor) {
+    @if (donor.daysUntilEligible > 0 && donor.nextEligibleDate) {
+      <div class="cooldown-banner" role="status">Prochain don possible dans {{ donor.daysUntilEligible }} jours (le {{ formatEligibleDate(donor.nextEligibleDate) }}).</div>
+    }
     <div class="donor-layout">
       <section class="donor-main">
         <section class="availability-panel" [class.availability-on]="donor.available">
@@ -31,24 +34,24 @@
           <button type="button" class="availability-toggle" role="switch" [attr.aria-checked]="donor.available" [attr.aria-label]="donor.available ? 'Désactiver la disponibilité' : 'Activer la disponibilité'" [disabled]="busy() || (!donor.available && !canBecomeAvailable)" (click)="toggleAvailability()"><span></span></button>
         </section>
 
-        <div class="section-heading"><div><p class="eyebrow">AUTOUR DE VOUS</p><h2>Demandes compatibles</h2></div><span class="count-pill">{{ requests().length }} active{{ requests().length > 1 ? 's' : '' }}</span></div>
+        <div class="section-heading"><div><p class="eyebrow">AUTOUR DE VOUS</p><h2>Demandes compatibles</h2></div><span class="count-pill">{{ requests().length }} demande{{ requests().length > 1 ? 's' : '' }}</span></div>
         @if (requests().length) {
           <div class="request-list">
             @for (request of requests(); track request.id) {
               <article class="request-row">
                 <div class="blood-type-badge">{{ formatBlood(request.bloodType) }}</div>
                 <div class="request-details">
-                  <div class="request-title-line"><h3>{{ request.hospitalName }}</h3><span class="urgency-tag" [class]="'urgency-tag urgency-' + request.urgency.toLowerCase()">{{ request.urgency === 'CRITICAL' ? 'Critique' : request.urgency === 'URGENT' ? 'Urgent' : 'Normal' }}</span></div>
+                  <div class="request-title-line"><h3>{{ request.hospitalName }}</h3><span class="urgency-tag" [class]="'urgency-tag urgency-' + request.urgency.toLowerCase()">{{ request.urgency === 'CRITICAL' ? 'Critique' : request.urgency === 'URGENT' ? 'Urgent' : 'Normal' }}</span>@if (request.status === 'EXPIRED') { <span class="status-badge status-badge-expired">Expiré</span> }</div>
                   <p>{{ request.quantityBags }} poche{{ request.quantityBags > 1 ? 's' : '' }} · {{ request.city }}, {{ formatRegion(request.governorate) }} · Expire le {{ formatDate(request.expiresAt) }}</p>
                   <small>{{ request.pledgedDonors }} donneur{{ request.pledgedDonors > 1 ? 's' : '' }} engagé{{ request.pledgedDonors > 1 ? 's' : '' }}</small>
                 </div>
                 @if (request.alreadyPledged && request.myPledgeStatus === 'COMMITTED') {
                   <button class="pledged-state" type="button" disabled>Engagé ✓</button>
-                  <button class="button button-outline" type="button" [disabled]="busy()" (click)="withdraw(request)">Annuler mon engagement</button>
+                  <button class="button button-outline" type="button" [disabled]="busy() || request.status === 'EXPIRED'" (click)="withdraw(request)">Annuler mon engagement</button>
                 } @else if (request.alreadyPledged) {
                   <span class="pledged-state">Don effectué ✓</span>
                 } @else {
-                  <button class="button button-outline" type="button" [disabled]="busy() || !donor.available" (click)="commit(request)">Je m’engage <span aria-hidden="true">→</span></button>
+                  <button class="button button-outline" type="button" [disabled]="busy() || !donor.available || donor.daysUntilEligible > 0 || request.status === 'EXPIRED'" (click)="commit(request)">Je m’engage <span aria-hidden="true">→</span></button>
                 }
               </article>
             }
@@ -65,7 +68,7 @@
           <div class="profile-line"><span>Téléphone</span><strong>{{ donor.phone }}</strong></div>
           <div class="profile-line"><span>Dernier don</span><strong>{{ donor.lastDonationDate ? formatDate(donor.lastDonationDate) : 'Aucun don déclaré' }}</strong></div>
         </section>
-        <section class="rule-note"><span class="rule-mark" aria-hidden="true">3</span><div><strong>Un rythme qui protège</strong><p>Un délai minimum de 3 mois entre deux dons est nécessaire avant de réactiver votre disponibilité.</p></div></section>
+        <section class="rule-note"><span class="rule-mark" aria-hidden="true">56</span><div><strong>Un rythme qui protège</strong><p>Un délai minimum de 56 jours entre deux dons est nécessaire avant de réactiver votre disponibilité.</p></div></section>
       </aside>
     </div>
   }

@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.mockito.ArgumentMatchers.any;
@@ -26,6 +27,7 @@ import tn.bdn.entity.DonorProfile;
 import tn.bdn.entity.Governorate;
 import tn.bdn.entity.HospitalProfile;
 import tn.bdn.entity.PledgeStatus;
+import tn.bdn.entity.RequestStatus;
 import tn.bdn.entity.UrgencyLevel;
 import tn.bdn.entity.UserAccount;
 import tn.bdn.entity.UserRole;
@@ -91,6 +93,34 @@ class BloodRequestServiceTest {
     }
 
     @Test
+    void donorInCooldownReceivesConflictWithNextEligibleDate() {
+                donor.recordDonation(LocalDate.now().minusDays(20));
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> service.pledge("amina@example.tn", 2L));
+
+        assertEquals(409, exception.getStatusCode().value());
+        String reason = exception.getReason();
+        assertTrue(reason != null && reason.contains("Vous pourrez donner à nouveau"));
+        verify(pledgeRepository, never()).save(any(DonationPledge.class));
+    }
+
+    @Test
+    void scheduledExpirationMarksPastActiveRequestsExpired() {
+        BloodRequest expired = new BloodRequest(request.getHospital(), request.getBloodType(),
+                request.getGovernorate(), request.getCity(), 1, request.getUrgency(),
+                request.getContactPhone(), Instant.now().minusSeconds(60));
+        when(requestRepository.findByStatusAndExpiresAtBeforeOrderByCreatedAtDesc(
+                org.mockito.ArgumentMatchers.eq(RequestStatus.ACTIVE), any(Instant.class)))
+                .thenReturn(java.util.List.of(expired));
+
+        service.expireRequests();
+
+        assertEquals(RequestStatus.EXPIRED, expired.getStatus());
+        verify(requestRepository).saveAll(java.util.List.of(expired));
+    }
+
+    @Test
     void matchingRequestsIncludeDonorSpecificCommittedState() {
         DonationPledge existing = new DonationPledge(request, donor);
         when(pledgeRepository.findByDonorIdAndStatusIn(1L,
@@ -143,6 +173,7 @@ class BloodRequestServiceTest {
         assertEquals(PledgeStatus.FULFILLED, response.status());
         assertEquals(tn.bdn.entity.RequestStatus.FULFILLED, request.getStatus());
         assertEquals(LocalDate.now(), donor.getLastDonationDate());
+        assertEquals(LocalDate.now().plusDays(56), donor.getNextEligibleDate());
         assertFalse(donor.isAvailable());
         verify(donorRepository).save(donor);
         CacheEvict cacheEvict = BloodRequestService.class.getMethod("updatePledgeStatus",

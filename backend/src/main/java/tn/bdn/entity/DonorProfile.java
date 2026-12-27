@@ -72,6 +72,9 @@ public class DonorProfile {
     public String getCity() { return city; }
     public String getPhone() { return phone; }
     public LocalDate getLastDonationDate() { return lastDonationDate; }
+    public LocalDate getNextEligibleDate() {
+        return lastDonationDate == null ? null : lastDonationDate.plusDays(56);
+    }
     public boolean isAvailable() { return available; }
     public void setAvailable(boolean available) { this.available = available; }
     public void recordDonation(LocalDate donationDate) {

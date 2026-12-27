@@ -1,11 +1,15 @@
 package tn.bdn.service;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import tn.bdn.dto.request.AvailabilityRequest;
 import tn.bdn.dto.response.DonorResponse;
 import tn.bdn.entity.DonorProfile;
@@ -30,9 +34,10 @@ public class DonorService {
     @CacheEvict(value = {"availableDonors", "activeRequests"}, allEntries = true)
     public DonorResponse setAvailability(String email, AvailabilityRequest request) {
         DonorProfile donor = findDonor(email);
-        if (request.available() && donor.getLastDonationDate() != null
-                && donor.getLastDonationDate().plusMonths(3).isAfter(LocalDate.now())) {
-            throw new IllegalArgumentException("Donors must wait at least three months after their last donation");
+        LocalDate nextEligibleDate = donor.getNextEligibleDate();
+        if (request.available() && nextEligibleDate != null && nextEligibleDate.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Vous pourrez donner à nouveau à partir du "
+                    + nextEligibleDate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ".");
         }
         donor.setAvailable(request.available());
         return toResponse(donor);
@@ -51,8 +56,12 @@ public class DonorService {
     }
 
     public DonorResponse toResponse(DonorProfile donor) {
+        LocalDate nextEligibleDate = donor.getNextEligibleDate();
+        long daysUntilEligible = nextEligibleDate == null ? 0
+                : Math.max(0, ChronoUnit.DAYS.between(LocalDate.now(), nextEligibleDate));
         return new DonorResponse(donor.getId(), donor.getFullName(), donor.getUser().getEmail(),
                 donor.getBloodType(), donor.getGovernorate(), donor.getCity(), donor.getPhone(),
-                donor.getLastDonationDate(), donor.isAvailable());
+                donor.getLastDonationDate(), donor.isAvailable(), nextEligibleDate, daysUntilEligible,
+                daysUntilEligible == 0);
     }
 }

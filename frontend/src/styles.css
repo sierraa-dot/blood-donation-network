@@ -117,6 +117,7 @@ h1, h2, h3, .display-font { font-family: "Manrope", sans-serif; }
 .availability-copy h2 { margin: 0; font-size: 19px; }
 .availability-copy > p:not(.eyebrow) { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .eligibility-note { color: #a95f2d !important; font-weight: 600; }
+.cooldown-banner { margin: 0 0 18px; padding: 11px 14px; border: 1px solid #eadfca; background: #fffaf0; color: #80643b; font-size: 12px; line-height: 1.5; }
 .availability-toggle { width: 52px; height: 29px; flex: 0 0 auto; position: relative; padding: 3px; border: 0; border-radius: 20px; background: #aab3ad; transition: background .18s; }
 .availability-toggle[aria-checked="true"] { background: #367955; }
 .availability-toggle:disabled { opacity: .45; cursor: not-allowed; }
@@ -180,6 +181,8 @@ h1, h2, h3, .display-font { font-family: "Manrope", sans-serif; }
 .hospital-request-copy small { overflow: hidden; color: var(--muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
 .request-side { display: grid; justify-items: end; gap: 5px; }
 .status-text { color: #377952; font-size: 9px; font-weight: 700; }.status-text.status-closed { color: #838d86; }
+.status-badge { display: inline-flex; align-items: center; padding: 4px 7px; border: 1px solid #e5ded3; border-radius: 3px; background: #f5f2ed; color: #786e61; font-size: 9px; font-weight: 700; white-space: nowrap; }
+.status-badge-expired { border-color: #e5c9c5; background: #fbefed; color: #9d514d; }
 .pledges-panel { margin-top: 21px; padding-top: 19px; border-top: 1px solid var(--line); }
 .pledges-heading { display: flex; justify-content: space-between; align-items: center; }
 .pledges-heading h3 { margin: 0; font-size: 15px; }

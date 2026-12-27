@@ -42,9 +42,15 @@
         </section>
 
         <div class="section-heading"><div><p class="eyebrow">AUTOUR DE VOUS</p><h2>Demandes compatibles</h2></div><span class="count-pill">{{ requests().length }} demande{{ requests().length > 1 ? 's' : '' }}</span></div>
-        @if (requests().length) {
+        <div class="dashboard-filters" aria-label="Filtres des demandes">
+          <label class="filter-field"><span>Groupe sanguin</span><select [value]="bloodTypeFilter()" (change)="setBloodTypeFilter($any($event.target).value)"><option value="ALL">Tous</option>@for (type of bloodTypes; track type) { <option [value]="type">{{ formatBlood(type) }}</option> }</select></label>
+          <label class="filter-field"><span>Urgence</span><select [value]="urgencyFilter()" (change)="setUrgencyFilter($any($event.target).value)"><option value="ALL">Toutes</option>@for (level of urgencyLevels; track level) { <option [value]="level">{{ level === 'CRITICAL' ? 'Critique' : level === 'URGENT' ? 'Urgent' : 'Normal' }}</option> }</select></label>
+          <label class="filter-field filter-location"><span>Ville ou gouvernorat</span><input type="search" [value]="locationFilter()" (input)="locationFilter.set($any($event.target).value)" placeholder="Ex. Sousse"></label>
+          <button class="filter-reset" type="button" [disabled]="bloodTypeFilter() === 'ALL' && urgencyFilter() === 'ALL' && !locationFilter()" (click)="resetFilters()">Effacer</button>
+        </div>
+        @if (filteredRequests().length) {
           <div class="request-list">
-            @for (request of requests(); track request.id) {
+            @for (request of filteredRequests(); track request.id) {
               <article class="request-row">
                 <div class="blood-type-badge">{{ formatBlood(request.bloodType) }}</div>
                 <div class="request-details">
@@ -63,6 +69,8 @@
               </article>
             }
           </div>
+        } @else if (requests().length) {
+          <div class="empty-state filter-empty"><h3>Aucune demande ne correspond</h3><p>Modifiez vos critères ou effacez les filtres.</p><button class="button button-outline" type="button" (click)="resetFilters()">Effacer les filtres</button></div>
         } @else {
           <div class="empty-state"><span class="empty-mark" aria-hidden="true">+</span><h3>Aucune demande pour le moment</h3><p>Les nouvelles alertes de {{ formatRegion(donor.governorate) }} apparaîtront ici.</p></div>
         }

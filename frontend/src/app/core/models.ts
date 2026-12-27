@@ -73,6 +73,13 @@ export interface PledgeStatusNotification {
   requestStatus: RequestStatus;
 }
 
+export interface HospitalStats {
+  activeRequests: number;
+  urgentRequests: number;
+  committedPledges: number;
+  fulfilledPledges: number;
+}
+
 export interface DonorRegistration {
   email: string;
   password: string;

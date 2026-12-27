@@ -18,6 +18,7 @@ import tn.bdn.dto.request.ChangeRequestStatusRequest;
 import tn.bdn.dto.request.CreateBloodRequest;
 import tn.bdn.dto.request.UpdatePledgeStatusRequest;
 import tn.bdn.dto.response.BloodRequestResponse;
+import tn.bdn.dto.response.HospitalStatsResponse;
 import tn.bdn.dto.response.PledgeResponse;
 import tn.bdn.service.BloodRequestService;
 
@@ -40,6 +41,11 @@ public class HospitalController {
     @GetMapping("/requests")
     public List<BloodRequestResponse> listRequests(Principal principal) {
         return requestService.listForHospital(principal.getName());
+    }
+
+    @GetMapping("/stats")
+    public HospitalStatsResponse stats(Principal principal) {
+        return requestService.statsForHospital(principal.getName());
     }
 
     @GetMapping("/requests/{requestId}/pledges")

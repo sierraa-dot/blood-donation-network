@@ -31,6 +31,7 @@ import tn.bdn.entity.RequestStatus;
 import tn.bdn.entity.UrgencyLevel;
 import tn.bdn.entity.UserAccount;
 import tn.bdn.entity.UserRole;
+import tn.bdn.dto.response.HospitalStatsResponse;
 import tn.bdn.repository.BloodRequestRepository;
 import tn.bdn.repository.DonationPledgeRepository;
 import tn.bdn.repository.DonorProfileRepository;
@@ -118,6 +119,23 @@ class BloodRequestServiceTest {
 
         assertEquals(RequestStatus.EXPIRED, expired.getStatus());
         verify(requestRepository).saveAll(java.util.List.of(expired));
+    }
+
+    @Test
+    void hospitalStatsAreScopedToTheAuthenticatedHospital() {
+        when(requestRepository.countByHospitalUserEmailAndStatus("hospital@example.tn", RequestStatus.ACTIVE))
+                .thenReturn(3L);
+        when(requestRepository.countByHospitalUserEmailAndStatusAndUrgencyIn("hospital@example.tn",
+                RequestStatus.ACTIVE, java.util.List.of(UrgencyLevel.URGENT, UrgencyLevel.CRITICAL)))
+                .thenReturn(2L);
+        when(pledgeRepository.countByHospitalEmailAndStatus("hospital@example.tn", PledgeStatus.COMMITTED))
+                .thenReturn(4L);
+        when(pledgeRepository.countByHospitalEmailAndStatus("hospital@example.tn", PledgeStatus.FULFILLED))
+                .thenReturn(5L);
+
+        HospitalStatsResponse stats = service.statsForHospital("hospital@example.tn");
+
+        assertEquals(new HospitalStatsResponse(3, 2, 4, 5), stats);
     }
 
     @Test

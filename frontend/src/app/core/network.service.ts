@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  BloodRequest, DonorProfile, Governorate, Pledge, PledgeStatus, RequestStatus,
+  BloodRequest, DonorProfile, Governorate, HospitalStats, Pledge, PledgeStatus, RequestStatus,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -31,6 +31,10 @@ export class NetworkService {
 
   hospitalRequests(): Observable<BloodRequest[]> {
     return this.http.get<BloodRequest[]>('/api/hospital/requests');
+  }
+
+  hospitalStats(): Observable<HospitalStats> {
+    return this.http.get<HospitalStats>('/api/hospital/stats');
   }
 
   createRequest(payload: {

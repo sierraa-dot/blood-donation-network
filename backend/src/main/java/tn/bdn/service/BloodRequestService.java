@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import tn.bdn.dto.request.CreateBloodRequest;
 import tn.bdn.dto.response.BloodRequestResponse;
+import tn.bdn.dto.response.HospitalStatsResponse;
 import tn.bdn.dto.response.PledgeResponse;
 import tn.bdn.entity.BloodRequest;
 import tn.bdn.entity.DonationPledge;
@@ -107,6 +108,16 @@ public class BloodRequestService {
         return requestRepository.findByHospitalUserEmailOrderByCreatedAtDesc(email).stream()
                 .map(this::toResponse).toList();
     }
+
+        @Transactional(readOnly = true)
+        public HospitalStatsResponse statsForHospital(String email) {
+        return new HospitalStatsResponse(
+            requestRepository.countByHospitalUserEmailAndStatus(email, RequestStatus.ACTIVE),
+            requestRepository.countByHospitalUserEmailAndStatusAndUrgencyIn(email, RequestStatus.ACTIVE,
+                List.of(tn.bdn.entity.UrgencyLevel.URGENT, tn.bdn.entity.UrgencyLevel.CRITICAL)),
+            pledgeRepository.countByHospitalEmailAndStatus(email, PledgeStatus.COMMITTED),
+            pledgeRepository.countByHospitalEmailAndStatus(email, PledgeStatus.FULFILLED));
+        }
 
     @Transactional
     @CacheEvict(value = "activeRequests", allEntries = true)

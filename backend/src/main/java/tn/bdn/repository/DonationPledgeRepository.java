@@ -21,6 +21,9 @@ public interface DonationPledgeRepository extends JpaRepository<DonationPledge, 
     @Query("select count(p) from DonationPledge p where p.request.id = :requestId and p.status = :status")
     long countByRequestIdAndStatus(@Param("requestId") Long requestId, @Param("status") PledgeStatus status);
 
+    @Query("select count(p) from DonationPledge p where p.request.hospital.user.email = :email and p.status = :status")
+    long countByHospitalEmailAndStatus(@Param("email") String email, @Param("status") PledgeStatus status);
+
     @Query("select count(p) from DonationPledge p where p.request.id = :requestId and p.status in :statuses")
     long countByRequestIdAndStatusIn(@Param("requestId") Long requestId,
                                      @Param("statuses") List<PledgeStatus> statuses);

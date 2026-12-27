@@ -1,9 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { errorMessage } from '../../core/error-message';
 import { NetworkService } from '../../core/network.service';
-import { BLOOD_TYPES, BloodRequest, displayGovernorate, GOVERNORATES, Pledge } from '../../core/models';
+import { BLOOD_TYPES, BloodRequest, displayGovernorate, GOVERNORATES, HospitalStats, Pledge, RequestStatus, Urgency } from '../../core/models';
 
 @Component({
   selector: 'bdn-hospital-dashboard',
@@ -18,6 +18,12 @@ export class HospitalDashboardComponent implements OnInit, OnDestroy {
   readonly bloodTypes = BLOOD_TYPES;
   readonly governorates = GOVERNORATES;
   readonly requests = signal<BloodRequest[]>([]);
+  readonly stats = signal<HospitalStats | null>(null);
+  readonly statusFilter = signal<RequestStatus | 'ALL'>('ALL');
+  readonly urgencyFilter = signal<Urgency | 'ALL'>('ALL');
+  readonly filteredRequests = computed(() => this.requests().filter(request =>
+    (this.statusFilter() === 'ALL' || request.status === this.statusFilter())
+    && (this.urgencyFilter() === 'ALL' || request.urgency === this.urgencyFilter())));
   readonly selected = signal<BloodRequest | null>(null);
   readonly pledges = signal<Pledge[]>([]);
   readonly busy = signal(false);
@@ -95,6 +101,7 @@ export class HospitalDashboardComponent implements OnInit, OnDestroy {
         this.selectRequest(request);
         this.success.set('La demande a été publiée. Les donneurs compatibles et disponibles sont avertis en temps réel.');
         this.busy.set(false);
+        this.refreshStats();
         this.requestForm.patchValue({ city: '', quantityBags: 1 });
       },
       error: error => {
@@ -115,6 +122,7 @@ export class HospitalDashboardComponent implements OnInit, OnDestroy {
         this.selected.set(updated);
         this.success.set(status === 'FULFILLED' ? 'Demande marquée comme satisfaite.' : 'Demande annulée.');
         this.busy.set(false);
+        this.refreshStats();
       },
       error: error => {
         this.error.set(errorMessage(error, 'Impossible de modifier la demande.'));
@@ -147,6 +155,7 @@ export class HospitalDashboardComponent implements OnInit, OnDestroy {
 
   private loadRequests(): void {
     this.loading.set(true);
+    this.refreshStats();
     this.network.hospitalRequests().subscribe({
       next: requests => {
         this.requests.set(requests);
@@ -159,6 +168,7 @@ export class HospitalDashboardComponent implements OnInit, OnDestroy {
   }
 
   private refreshRequests(): void {
+    this.refreshStats();
     this.network.hospitalRequests().subscribe({
       next: requests => {
         this.requests.set(requests);
@@ -171,6 +181,31 @@ export class HospitalDashboardComponent implements OnInit, OnDestroy {
       },
       error: error => this.error.set(errorMessage(error, 'Impossible d’actualiser les demandes.')),
     });
+  }
+
+  private refreshStats(): void {
+    this.network.hospitalStats().subscribe({
+      next: stats => this.stats.set(stats),
+      error: error => this.error.set(errorMessage(error, 'Impossible de charger les statistiques.')),
+    });
+  }
+
+  setStatusFilter(status: RequestStatus | 'ALL'): void {
+    this.statusFilter.set(status);
+    this.syncSelectedRequest();
+  }
+
+  setUrgencyFilter(urgency: Urgency | 'ALL'): void {
+    this.urgencyFilter.set(urgency);
+    this.syncSelectedRequest();
+  }
+
+  private syncSelectedRequest(): void {
+    const selected = this.selected();
+    if (selected && !this.filteredRequests().some(request => request.id === selected.id)) {
+      this.selected.set(null);
+      this.pledges.set([]);
+    }
   }
 
   private defaultExpiry(): string {

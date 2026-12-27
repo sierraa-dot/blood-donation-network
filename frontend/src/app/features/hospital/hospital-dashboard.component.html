@@ -7,6 +7,21 @@
   @if (error()) { <div class="form-alert dashboard-error" role="alert">{{ error() }}</div> }
   @if (success()) { <div class="success-alert" role="status"><span>✓</span>{{ success() }}</div> }
 
+  <section class="grid grid-cols-2 gap-3 mb-6 xl:grid-cols-4" aria-label="Statistiques des demandes">
+    <article class="rounded-md border border-[var(--line)] bg-white px-4 py-3">
+      <p class="eyebrow">Demandes actives</p><strong class="block text-2xl font-semibold text-[var(--ink)]">{{ stats()?.activeRequests ?? '—' }}</strong>
+    </article>
+    <article class="rounded-md border border-[var(--line)] bg-white px-4 py-3">
+      <p class="eyebrow">Urgentes / critiques</p><strong class="block text-2xl font-semibold text-[var(--red)]">{{ stats()?.urgentRequests ?? '—' }}</strong>
+    </article>
+    <article class="rounded-md border border-[var(--line)] bg-white px-4 py-3">
+      <p class="eyebrow">Engagements en cours</p><strong class="block text-2xl font-semibold text-[var(--ink)]">{{ stats()?.committedPledges ?? '—' }}</strong>
+    </article>
+    <article class="rounded-md border border-[var(--line)] bg-white px-4 py-3">
+      <p class="eyebrow">Dons confirmés</p><strong class="block text-2xl font-semibold text-[var(--green)]">{{ stats()?.fulfilledPledges ?? '—' }}</strong>
+    </article>
+  </section>
+
   <div class="hospital-layout">
     <section class="publish-panel">
       <div class="panel-heading"><div><p class="eyebrow">NOUVELLE DEMANDE</p><h2>Créer une alerte</h2></div><span class="panel-step">01</span></div>
@@ -28,9 +43,26 @@
       <div class="panel-heading"><div><p class="eyebrow">SUIVI DES DEMANDES</p><h2>Vos alertes</h2></div><span class="count-pill">{{ requests().length }}</span></div>
       @if (loading()) {
         <div class="loading-line"><span class="spinner"></span> Chargement…</div>
-      } @else if (requests().length) {
+      } @else {
+        <div class="hospital-filters" aria-label="Filtres des alertes">
+          <div class="filter-pills" aria-label="Filtrer par statut">
+            <button type="button" [class.filter-pill-active]="statusFilter() === 'ALL'" [attr.aria-pressed]="statusFilter() === 'ALL'" (click)="setStatusFilter('ALL')">Toutes</button>
+            <button type="button" [class.filter-pill-active]="statusFilter() === 'ACTIVE'" [attr.aria-pressed]="statusFilter() === 'ACTIVE'" (click)="setStatusFilter('ACTIVE')">Actives</button>
+            <button type="button" [class.filter-pill-active]="statusFilter() === 'FULFILLED'" [attr.aria-pressed]="statusFilter() === 'FULFILLED'" (click)="setStatusFilter('FULFILLED')">Satisfaites</button>
+            <button type="button" [class.filter-pill-active]="statusFilter() === 'CANCELLED'" [attr.aria-pressed]="statusFilter() === 'CANCELLED'" (click)="setStatusFilter('CANCELLED')">Annulées</button>
+            <button type="button" [class.filter-pill-active]="statusFilter() === 'EXPIRED'" [attr.aria-pressed]="statusFilter() === 'EXPIRED'" (click)="setStatusFilter('EXPIRED')">Expirées</button>
+          </div>
+          <div class="filter-pills" aria-label="Filtrer par urgence">
+            <button type="button" [class.filter-pill-active]="urgencyFilter() === 'ALL'" [attr.aria-pressed]="urgencyFilter() === 'ALL'" (click)="setUrgencyFilter('ALL')">Toutes urgences</button>
+            <button type="button" [class.filter-pill-active]="urgencyFilter() === 'NORMAL'" [attr.aria-pressed]="urgencyFilter() === 'NORMAL'" (click)="setUrgencyFilter('NORMAL')">Normales</button>
+            <button type="button" [class.filter-pill-active]="urgencyFilter() === 'URGENT'" [attr.aria-pressed]="urgencyFilter() === 'URGENT'" (click)="setUrgencyFilter('URGENT')">Urgentes</button>
+            <button type="button" [class.filter-pill-active]="urgencyFilter() === 'CRITICAL'" [attr.aria-pressed]="urgencyFilter() === 'CRITICAL'" (click)="setUrgencyFilter('CRITICAL')">Critiques</button>
+          </div>
+        </div>
+      }
+      @if (!loading() && filteredRequests().length) {
         <div class="hospital-requests-list">
-          @for (request of requests(); track request.id) {
+          @for (request of filteredRequests(); track request.id) {
             <button type="button" class="hospital-request" [class.hospital-request-selected]="selected()?.id === request.id" (click)="selectRequest(request)">
               <span class="blood-type-badge">{{ formatBlood(request.bloodType) }}</span>
               <span class="hospital-request-copy"><strong>{{ request.city }} · {{ formatRegion(request.governorate) }}</strong><small>{{ request.hospitalName }} · {{ request.quantityBags }} poche{{ request.quantityBags > 1 ? 's' : '' }}</small></span>
@@ -70,8 +102,12 @@
             }
           </section>
         }
-      } @else {
+      } @else if (!loading()) {
+        @if (requests().length) {
+          <div class="empty-state filter-empty"><h3>Aucune alerte ne correspond</h3><p>Modifiez les filtres de statut ou d’urgence.</p></div>
+        } @else {
         <div class="empty-state"><span class="empty-mark" aria-hidden="true">+</span><h3>Vos alertes apparaîtront ici</h3><p>Publiez votre première demande pour mobiliser les donneurs de votre région.</p></div>
+        }
       }
     </section>
   </div>

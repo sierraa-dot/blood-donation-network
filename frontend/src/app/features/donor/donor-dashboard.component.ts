@@ -1,11 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { finalize } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AlertSocketService } from '../../core/alert-socket.service';
 import { errorMessage } from '../../core/error-message';
 import { NetworkService } from '../../core/network.service';
-import { BloodRequest, displayGovernorate, DonorProfile, PledgeStatusNotification } from '../../core/models';
+import { BLOOD_TYPES, BloodRequest, BloodType, displayGovernorate, DonorProfile, PledgeStatusNotification, Urgency } from '../../core/models';
 
 @Component({
   selector: 'bdn-donor-dashboard',
@@ -19,6 +19,23 @@ export class DonorDashboardComponent implements OnInit, OnDestroy {
 
   readonly profile = signal<DonorProfile | null>(null);
   readonly requests = signal<BloodRequest[]>([]);
+  readonly bloodTypes = BLOOD_TYPES;
+  readonly urgencyLevels: Urgency[] = ['NORMAL', 'URGENT', 'CRITICAL'];
+  readonly bloodTypeFilter = signal<BloodType | 'ALL'>('ALL');
+  readonly urgencyFilter = signal<Urgency | 'ALL'>('ALL');
+  readonly locationFilter = signal('');
+  readonly filteredRequests = computed(() => {
+    const bloodType = this.bloodTypeFilter();
+    const urgency = this.urgencyFilter();
+    const location = this.locationFilter().trim().toLocaleLowerCase('fr-TN');
+    return this.requests().filter(request => {
+      const matchesLocation = !location || `${request.city} ${displayGovernorate(request.governorate)}`
+        .toLocaleLowerCase('fr-TN').includes(location);
+      return (bloodType === 'ALL' || request.bloodType === bloodType)
+        && (urgency === 'ALL' || request.urgency === urgency)
+        && matchesLocation;
+    });
+  });
   readonly busy = signal(false);
   readonly loading = signal(true);
   readonly error = signal('');
@@ -64,6 +81,20 @@ export class DonorDashboardComponent implements OnInit, OnDestroy {
   formatEligibleDate(date: string): string {
     const [year, month, day] = date.split('-');
     return `${day}/${month}/${year}`;
+  }
+
+  setBloodTypeFilter(value: string): void {
+    this.bloodTypeFilter.set(value as BloodType | 'ALL');
+  }
+
+  setUrgencyFilter(value: string): void {
+    this.urgencyFilter.set(value as Urgency | 'ALL');
+  }
+
+  resetFilters(): void {
+    this.bloodTypeFilter.set('ALL');
+    this.urgencyFilter.set('ALL');
+    this.locationFilter.set('');
   }
 
   toggleAvailability(): void {

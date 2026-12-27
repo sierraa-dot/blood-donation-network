@@ -30,10 +30,7 @@ public class CacheConfig {
 
     @Bean
     public CacheManager cacheManager(RedisConnectionFactory connectionFactory) {
-        ObjectMapper redisMapper = JsonMapper.builder()
-                .addModule(new JavaTimeModule())
-                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-                .build();
+        ObjectMapper redisMapper = redisObjectMapper();
 
         RedisCacheConfiguration defaults = RedisCacheConfiguration.defaultCacheConfig()
                 .entryTtl(Duration.ofMinutes(10))
@@ -52,7 +49,14 @@ public class CacheConfig {
                 .build();
     }
 
-    private RedisCacheConfiguration typedListConfig(ObjectMapper mapper, Class<?> itemType, Duration ttl) {
+    ObjectMapper redisObjectMapper() {
+        return JsonMapper.builder()
+                .addModule(new JavaTimeModule())
+                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+                .build();
+    }
+
+    RedisCacheConfiguration typedListConfig(ObjectMapper mapper, Class<?> itemType, Duration ttl) {
         JavaType listType = mapper.getTypeFactory().constructCollectionType(List.class, itemType);
         Jackson2JsonRedisSerializer<Object> serializer = new Jackson2JsonRedisSerializer<>(mapper, listType);
         return RedisCacheConfiguration.defaultCacheConfig()

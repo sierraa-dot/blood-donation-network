@@ -1,83 +1,54 @@
-# Réseau de Don de Sang & Urgences Médicales
+# Blood Donation Network
 
-A Tunisia-focused MVP for publishing urgent blood requests and matching them with available donors by blood compatibility and governorate.
+A full-stack web application connecting blood donors with hospitals in Tunisia during urgent shortages. Donors can view compatible active requests and commit to donating, while hospitals manage requests and track pledge fulfillment in real time.
 
-## Current Components
+## Tech Stack
 
-- `backend/`: Java 17, Spring Boot 3, Spring Security with JWT, Spring Data JPA, PostgreSQL, Redis caching, and STOMP/WebSocket notifications.
-- `frontend/`: Angular 20 standalone application with Tailwind CSS, donor and hospital dashboards, and STOMP alerts.
-- `docker-compose.yml`: PostgreSQL, Redis, backend, and Nginx-served frontend services.
+- **Backend:** Java, Spring Boot, Spring Security (JWT), Spring Data JPA
+- **Frontend:** Angular, TypeScript, Tailwind CSS
+- **Database & Cache:** PostgreSQL, Redis
+- **DevOps:** Docker & Docker Compose
 
-## Run with Docker Compose
+## Key Features
 
-1. Copy `.env.example` to `.env` and replace `JWT_SECRET` with a random value of at least 32 bytes.
-2. From the repository root, run:
+- **Role-based authentication:** Separate dashboards and permissions for `DONOR` and `HOSPITAL` accounts via JWT.
+- **Compatible blood request matching:** Donors automatically see active requests matching their blood type and status.
+- **Full pledge lifecycle:** Donors can commit (`COMMITTED`) or withdraw (`WITHDRAWN`) a pledge; hospitals can mark pledges as `FULFILLED` or `CANCELLED`.
+- **Smart UI state:** Displays `Engagé ✓` and `Annuler mon engagement` instead of allowing duplicate submissions (`409 Conflict`).
+- **Redis caching:** Caches active requests and evicts stale entries automatically on pledge/request updates.
 
-   ```sh
-   docker compose up --build
-   ```
+## Quick Start
 
-The frontend is available at `http://localhost:4200`; the API listens on `http://localhost:8080`. PostgreSQL and Redis expose ports `5432` and `6379`. The frontend's Nginx server proxies `/api` and `/ws` to the backend. The backend initializes the schema and sample data on first launch. Set `SEED_DATA=false` to disable seed accounts.
+Run the entire stack with a single command:
 
-For frontend-only development, run `npm start` from `frontend/`; Angular proxies API and WebSocket traffic to `http://localhost:8080`. Run `npm run build` in the same directory to create the production bundle.
-
-Demo accounts share password `TunisiaDemo2026!`:
-
-- Donor: `amina.benali@example.tn` (O-, Sousse, available)
-- Donor: `youssef.trabelsi@example.tn` (A+, Monastir, available)
-- Hospital: `contact@farhat-hached.tn`
-- Hospital: `bloodbank@mongi-slim.tn`
-
-Seed data is for local development only. Do not use demo credentials or development secrets in production.
-
-## Backend Layout
-
-```text
-backend/src/main/java/tn/bdn/
-├── config/       # Redis cache, seed data, STOMP configuration
-├── controller/   # REST endpoints
-├── dto/          # Validated request and response records
-├── entity/       # JPA entities and enums
-├── exception/    # JSON error responses and domain exceptions
-├── repository/   # Spring Data JPA access
-├── security/     # JWT REST filter, security rules, STOMP authentication
-└── service/      # Business rules and workflows
+```bash
+docker compose up -d --build
 ```
 
-## Main REST API
+- **Frontend:** http://localhost:4200
+- **Backend API:** http://localhost:8080
 
-Authentication:
+## Demo Accounts
 
-- `POST /api/auth/register/donor`
-- `POST /api/auth/register/hospital`
-- `POST /api/auth/login`
-- `GET /api/auth/me` (JWT required)
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| Donor | `amina.benali@example.tn` | `TunisiaDemo2026!` |
 
-Donor, bearer token required:
+*(Check your backend seed data for the hospital demo account credentials.)*
 
-- `GET /api/donors/me`
-- `PATCH /api/donors/me/availability` with `{ "available": true }`
-- `GET /api/donors/me/requests`
-- `POST /api/requests/{requestId}/pledges`
-- `DELETE /api/requests/{requestId}/pledges/me` to withdraw a committed pledge
+## Main API Endpoints
 
-Donor-matching responses include `alreadyPledged` and `myPledgeStatus`, so the donor dashboard can show the current commitment state without relying on local-only state.
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `POST` | `/api/auth/login` | Authenticate and receive a JWT access token |
+| `GET` | `/api/donors/me` | Get authenticated donor profile |
+| `GET` | `/api/donors/me/requests` | List compatible active blood requests with pledge status |
+| `POST` | `/api/requests/{id}/pledges` | Commit a donor pledge to a request |
+| `DELETE` | `/api/requests/{id}/pledge` | Withdraw the authenticated donor's pledge |
+| `GET` | `/api/hospital/requests` | List requests owned by the authenticated hospital |
+| `PATCH` | `/api/hospital/requests/{requestId}/pledges/{pledgeId}` | Update pledge status (`FULFILLED` / `CANCELLED`) |
 
-Requests:
+## Screenshots
 
-- `GET /api/requests`
-- `GET /api/requests/{requestId}`
-
-Hospital, bearer token required:
-
-- `POST /api/hospital/requests`
-- `GET /api/hospital/requests`
-- `GET /api/hospital/requests/{requestId}/pledges`
-- `PATCH /api/hospital/requests/{requestId}/pledges/{pledgeId}/status` with `FULFILLED`, `CANCELLED`, or `NO_SHOW`
-- `PATCH /api/hospital/requests/{requestId}/status` with `FULFILLED` or `CANCELLED`
-
-STOMP connects at `/ws`; authenticated donors subscribe to `/user/queue/alerts`. The backend sends targeted notifications for URGENT and CRITICAL requests when blood compatibility and governorate match.
-
-The donor dashboard shows compatible requests in the donor's governorate, supports availability and pledge actions, and displays live matching alerts. Donors can withdraw a committed pledge before donation. Availability reactivation is blocked until three months after the last donation. Hospitals can confirm a donation, cancel a commitment, or record a no-show. Confirmed donations update the donor's last donation date and availability; a request is automatically fulfilled when confirmed donations reach its required bag count. Pledge states are `COMMITTED`, `WITHDRAWN`, `FULFILLED`, `CANCELLED`, and `NO_SHOW`.
-
-Blood types are represented as `A_POSITIVE`, `A_NEGATIVE`, `B_POSITIVE`, `B_NEGATIVE`, `AB_POSITIVE`, `AB_NEGATIVE`, `O_POSITIVE`, and `O_NEGATIVE`. Governorates use enum values such as `SOUSSE`, `MAHDIA`, `MONASTIR`, `TUNIS`, and `GAFSA`.
+- Donor Dashboard: `docs/screenshots/donor-dashboard.png`
+- Hospital Dashboard: `docs/screenshots/hospital-dashboard.png`

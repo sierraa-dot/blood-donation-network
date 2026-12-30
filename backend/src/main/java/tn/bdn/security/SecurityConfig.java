@@ -28,6 +28,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                     .requestMatchers("/api/auth/**", "/ws/**").permitAll()
+                    .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/requests/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/requests/**").hasRole("DONOR")
                         .requestMatchers(HttpMethod.DELETE, "/api/requests/*/pledge").hasRole("DONOR")

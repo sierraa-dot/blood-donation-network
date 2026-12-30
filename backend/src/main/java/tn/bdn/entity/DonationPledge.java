@@ -56,7 +56,13 @@ public class DonationPledge {
     public Instant getCreatedAt() { return createdAt; }
     public Instant getFulfilledAt() { return fulfilledAt; }
     public void setStatus(PledgeStatus status) {
+        setStatus(status, status == PledgeStatus.FULFILLED ? Instant.now() : null);
+    }
+    public void setStatus(PledgeStatus status, Instant fulfilledAt) {
+        if (status == PledgeStatus.FULFILLED && fulfilledAt == null) {
+            throw new IllegalArgumentException("A fulfilled pledge must have a fulfillment time");
+        }
         this.status = status;
-        this.fulfilledAt = status == PledgeStatus.FULFILLED ? Instant.now() : null;
+        this.fulfilledAt = status == PledgeStatus.FULFILLED ? fulfilledAt : null;
     }
 }

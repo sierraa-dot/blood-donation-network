@@ -84,5 +84,6 @@ public class BloodRequest {
     public Instant getExpiresAt() { return expiresAt; }
     public RequestStatus getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
+    public void setExpiresAt(Instant expiresAt) { this.expiresAt = expiresAt; }
     public void setStatus(RequestStatus status) { this.status = status; }
 }
